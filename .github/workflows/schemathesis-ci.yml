@@ -1,0 +1,86 @@
+name: Schemathesis API Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "URL de base de l'API (sans /openapi.json)"
+        required: false
+        default: "http://127.0.0.1:8000"
+
+permissions:
+  contents: read
+
+jobs:
+  schemathesis:
+    name: OpenAPI property-based tests (optional)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: docsecure_test
+          POSTGRES_USER: docsecure_test
+          POSTGRES_PASSWORD: ci-only-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U docsecure_test -d docsecure_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_NAME: DocSecure Lab API
+      ENVIRONMENT: ci
+      DATABASE_URL: postgresql+psycopg://docsecure_test:ci-only-test-password@localhost:5432/docsecure_test
+      JWT_SECRET: ci-only-test-secret-0123456789abcdef0123456789abcdef
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "15"
+      JWT_ISSUER: docsecure-api
+      JWT_AUDIENCE: docsecure-web
+      CORS_ORIGINS: http://localhost:13000
+      LOGIN_MAX_ATTEMPTS: "5"
+      LOGIN_WINDOW_MINUTES: "15"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend and Schemathesis
+        run: |
+          python -m pip install -e "./backend[dev]"
+          python -m pip install schemathesis
+
+      - name: Run migrations
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Start API
+        working-directory: backend
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > uvicorn.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/health
+
+      - name: Schemathesis scan
+        run: |
+          mkdir -p reports/schemathesis
+          bash security/schemathesis/run-schemathesis.sh "${{ inputs.base_url }}" \
+            --report junit --report-dir reports/schemathesis || true
+
+      - name: Upload Schemathesis report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: schemathesis-report
+          path: reports/schemathesis
+          if-no-files-found: warn

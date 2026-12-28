@@ -1,0 +1,69 @@
+rules:
+  - id: python-no-eval-exec
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Éviter eval()/exec() : risque d'exécution de code arbitraire si l'entrée
+      n'est pas strictement maîtrisée.
+    metadata:
+      category: security
+      cwe: "CWE-95"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: python-cors-wildcard
+    languages: [python]
+    severity: WARNING
+    message: >-
+      CORS avec origine joker (*) : restreindre les origines autorisées à une
+      liste blanche issue de la configuration.
+    metadata:
+      category: security
+      cwe: "CWE-942"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              CORSMiddleware(..., allow_origins=["*"], ...)
+          - pattern: |
+              $APP.add_middleware(CORSMiddleware, allow_origins=["*"], ...)
+
+  - id: python-jwt-verify-signature-disabled
+    languages: [python]
+    severity: ERROR
+    message: >-
+      La vérification de signature JWT ne doit pas être désactivée
+      (verify_signature=False).
+    metadata:
+      category: security
+      cwe: "CWE-347"
+    pattern: 'jwt.decode(..., options={"verify_signature": False}, ...)'
+
+  - id: python-sql-fstring
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Requête SQL construite par f-string : risque d'injection SQL.
+      Utiliser des requêtes paramétrées avec des paramètres liés.
+    metadata:
+      category: security
+      cwe: "CWE-89"
+    pattern-either:
+      - pattern: $DB.execute(f"...")
+      - pattern: $DB.exec_driver_sql(f"...")
+      - pattern: text(f"...")
+
+  - id: python-requests-verify-disabled
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Ne pas désactiver la vérification des certificats TLS (verify=False).
+    metadata:
+      category: security
+      cwe: "CWE-295"
+    pattern-either:
+      - pattern: requests.get(..., verify=False, ...)
+      - pattern: requests.post(..., verify=False, ...)
+      - pattern: requests.put(..., verify=False, ...)
+      - pattern: requests.delete(..., verify=False, ...)
+      - pattern: requests.request(..., verify=False, ...)

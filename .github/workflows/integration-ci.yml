@@ -1,0 +1,127 @@
+name: Integration CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - develop
+      - "feat/**"
+      - "test/**"
+      - "fix/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    name: PostgreSQL, migrations, API smoke tests and Compose
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: docsecure_test
+          POSTGRES_USER: docsecure_test
+          POSTGRES_PASSWORD: ci-only-test-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U docsecure_test -d docsecure_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_NAME: DocSecure Lab API
+      ENVIRONMENT: ci
+      DATABASE_URL: postgresql+psycopg://docsecure_test:ci-only-test-password@localhost:5432/docsecure_test
+      JWT_SECRET: ci-only-test-secret-0123456789abcdef0123456789abcdef
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: "15"
+      JWT_ISSUER: docsecure-api
+      JWT_AUDIENCE: docsecure-web
+      CORS_ORIGINS: http://localhost:13000
+      LOGIN_MAX_ATTEMPTS: "5"
+      LOGIN_WINDOW_MINUTES: "15"
+      SEED_USER_A_EMAIL: user.a@lab.test
+      SEED_USER_A_PASSWORD: ci-only-user-a-password
+      SEED_USER_B_EMAIL: user.b@lab.test
+      SEED_USER_B_PASSWORD: ci-only-user-b-password
+      SEED_ADMIN_EMAIL: admin@lab.test
+      SEED_ADMIN_PASSWORD: ci-only-admin-password
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -e ".[dev]"
+
+      - name: Run Alembic migrations
+        working-directory: backend
+        run: alembic upgrade head
+
+      - name: Verify database connection and schema
+        working-directory: backend
+        run: |
+          python - <<'PY'
+          from sqlalchemy import text
+          from app.db.session import engine
+
+          with engine.connect() as connection:
+              value = connection.execute(text("SELECT 1")).scalar_one()
+              version = connection.execute(
+                  text("SELECT version_num FROM alembic_version")
+              ).scalar_one()
+          print(f"DB_OK={value} ALEMBIC_VERSION={version}")
+          PY
+
+      - name: Seed fictitious accounts (when available)
+        working-directory: backend
+        run: |
+          if python -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('app.db.seed') else 1)"; then
+            python -m app.db.seed
+          else
+            echo "Seed non disponible à ce stade (sera ajouté en phase 2)."
+          fi
+
+      - name: Start API and verify health + OpenAPI
+        working-directory: backend
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > uvicorn.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/openapi.json >/dev/null
+          echo "API_SMOKE_OK"
+
+      - name: Run integration tests (when present)
+        working-directory: backend
+        run: |
+          if find tests/integration -name 'test_*.py' -print -quit | grep -q .; then
+            pytest tests/integration
+          else
+            echo "Aucun test d'intégration à ce stade (sera ajouté en phase 2)."
+          fi
+
+      - name: Docker Compose smoke test
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          docker compose up --build -d --wait --wait-timeout 240
+          curl -fsS http://127.0.0.1:18000/health
+          curl -fsS http://127.0.0.1:13000/ | grep -q "DocSecure"
+          docker compose down
+          echo "COMPOSE_SMOKE_OK"
