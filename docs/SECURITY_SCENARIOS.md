@@ -3,16 +3,20 @@
 Ce document décrit les **8 scénarios vulnérables intentionnels** du laboratoire (`LAB-01` à
 `LAB-08`), ainsi que les **contrôles de base actifs dès V1**.
 
-> **Statut : planifié — non implémenté.** À la fin de la phase d'initialisation (I.1–I.6), seuls le
-> squelette applicatif et `GET /health` existent. Les comportements « attendu vulnérable » et
-> « attendu sécurisé » décrivent le contrat de test des phases suivantes ; aucun résultat n'est
-> encore observé et rien dans ce document ne constitue une preuve d'audit.
+> **Statut : scénarios V1 planifiés — non implémentés.** La phase 2 (P2.1–P2.7) fournit le
+> **socle sécurisé fonctionnel** (auth JWT, CRUD documents avec fichiers, rôles/admin, frontend,
+> seed, tests). Les 8 faiblesses intentionnelles ci-dessous ne sont pas encore introduites dans le
+> code : les comportements « attendu vulnérable » et « attendu sécurisé » décrivent le contrat de
+> test des phases suivantes. Aucun résultat d'audit n'est encore observé et rien dans ce document
+> ne constitue une preuve d'audit. Les tests d'intégration actuels vérifient le socle sécurisé
+> (par exemple `403` pour l'accès aux documents d'autrui, `401` pour les JWT invalides, requêtes
+> SQL paramétrées).
 
 ## Cadre commun
 
 - **Cible locale uniquement** : `http://127.0.0.1:13000` (frontend) et `http://127.0.0.1:18000`
   (API), via Docker Compose.
-- **Comptes fictifs** (créés par `python -m app.db.seed`, phase 2) :
+- **Comptes fictifs** (créés par `python -m app.db.seed`) :
   `user.a@lab.test` (USER, propriétaire du document A), `user.b@lab.test` (USER, propriétaire du
   document B), `admin@lab.test` (ADMIN). Mots de passe locaux définis dans `.env` via
   `SEED_*_PASSWORD` — jamais versionnés.
@@ -177,8 +181,9 @@ conserve ses permissions ; un `ADMIN` ne peut pas modifier/supprimer les documen
 
 **Correction envisagée (V2).** Dépendance d'autorisation backend vérifiant le rôle relu depuis la
 base (`current_user.role == ADMIN` et `is_active`), appliquée à chaque route admin via un routeur
-dédié ; interdiction de modifier son propre rôle ou de désactiver le dernier admin (règles
-métier à documenter en phase 2).
+dédié ; interdiction de modifier son propre rôle ou de désactiver son propre compte (implémenté
+et testé dans le socle sécurisé de la phase 2, ce qui empêche aussi de supprimer le dernier
+administrateur actif par auto-modification).
 
 **Preuves à produire.** Captures Burp, tests d'intégration par rôle (`anonyme`, `USER`, `ADMIN`),
 journal des refus.
@@ -466,10 +471,10 @@ capture ZAP, vérification qu'aucun secret réel n'apparaît.
 
 ---
 
-## Contrôles de base actifs dès V1 (hors des 8 scénarios)
+## Contrôles de base actifs dans le socle sécurisé actuel (phase 2) et à conserver en V1 (hors des 8 scénarios)
 
-Ces contrôles sont implémentés dans la version vulnérable V1 afin qu'aucune vulnérabilité non
-documentée n'existe :
+Ces contrôles sont déjà implémentés et testés dans le socle sécurisé de la phase 2 ; ils seront
+conservés en V1 afin qu'aucune vulnérabilité non documentée n'existe :
 
 | Contrôle | Mécanisme | Vérification prévue |
 |---|---|---|

@@ -32,24 +32,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-    env:
-      APP_NAME: DocSecure Lab API
-      ENVIRONMENT: ci
-      DATABASE_URL: postgresql+psycopg://docsecure_test:ci-only-test-password@localhost:5432/docsecure_test
-      JWT_SECRET: ci-only-test-secret-0123456789abcdef0123456789abcdef
-      JWT_ALGORITHM: HS256
-      ACCESS_TOKEN_EXPIRE_MINUTES: "15"
-      JWT_ISSUER: docsecure-api
-      JWT_AUDIENCE: docsecure-web
-      CORS_ORIGINS: http://localhost:13000
-      LOGIN_MAX_ATTEMPTS: "5"
-      LOGIN_WINDOW_MINUTES: "15"
-      SEED_USER_A_EMAIL: user.a@lab.test
-      SEED_USER_A_PASSWORD: ci-only-user-a-password
-      SEED_USER_B_EMAIL: user.b@lab.test
-      SEED_USER_B_PASSWORD: ci-only-user-b-password
-      SEED_ADMIN_EMAIL: admin@lab.test
-      SEED_ADMIN_PASSWORD: ci-only-admin-password
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -64,6 +46,37 @@ jobs:
       - name: Install backend dependencies
         working-directory: backend
         run: pip install -e ".[dev]"
+
+      # Configuration lue par pydantic-settings depuis backend/.env uniquement.
+      # Aucune variable n'est définie au niveau du job : le smoke test Docker
+      # Compose doit utiliser exclusivement le .env racine copié depuis
+      # .env.example, sans être contaminé par les valeurs de la CI.
+      - name: Write isolated backend CI configuration
+        working-directory: backend
+        run: |
+          cat > .env <<'EOF'
+          APP_NAME=DocSecure Lab API
+          ENVIRONMENT=ci
+          DATABASE_URL=postgresql+psycopg://docsecure_test:ci-only-test-password@localhost:5432/docsecure_test
+          JWT_SECRET=ci-only-test-secret-0123456789abcdef0123456789abcdef
+          JWT_ALGORITHM=HS256
+          ACCESS_TOKEN_EXPIRE_MINUTES=15
+          JWT_ISSUER=docsecure-api
+          JWT_AUDIENCE=docsecure-web
+          CORS_ORIGINS=http://localhost:13000
+          LOGIN_MAX_ATTEMPTS=5
+          LOGIN_WINDOW_MINUTES=15
+          UPLOAD_DIR=ci-uploads
+          SEED_USER_A_EMAIL=user.a@lab.test
+          SEED_USER_A_USERNAME=user_a
+          SEED_USER_A_PASSWORD=ci-only-user-a-password
+          SEED_USER_B_EMAIL=user.b@lab.test
+          SEED_USER_B_USERNAME=user_b
+          SEED_USER_B_PASSWORD=ci-only-user-b-password
+          SEED_ADMIN_EMAIL=admin@lab.test
+          SEED_ADMIN_USERNAME=admin
+          SEED_ADMIN_PASSWORD=ci-only-admin-password
+          EOF
 
       - name: Run Alembic migrations
         working-directory: backend
@@ -81,17 +94,18 @@ jobs:
               version = connection.execute(
                   text("SELECT version_num FROM alembic_version")
               ).scalar_one()
+          assert str(version).startswith("0002_"), f"Révision Alembic inattendue : {version}"
           print(f"DB_OK={value} ALEMBIC_VERSION={version}")
           PY
 
-      - name: Seed fictitious accounts (when available)
+      - name: Seed fictitious accounts and documents
         working-directory: backend
         run: |
-          if python -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('app.db.seed') else 1)"; then
-            python -m app.db.seed
-          else
-            echo "Seed non disponible à ce stade (sera ajouté en phase 2)."
-          fi
+          python -m app.db.seed
+          python -m app.db.seed | tee seed_second_run.log
+          grep -q "utilisateurs créés=0" seed_second_run.log
+          grep -q "documents créés=0" seed_second_run.log
+          echo "SEED_IDEMPOTENT_OK"
 
       - name: Start API and verify health + OpenAPI
         working-directory: backend
@@ -107,21 +121,31 @@ jobs:
           curl -fsS http://127.0.0.1:8000/openapi.json >/dev/null
           echo "API_SMOKE_OK"
 
-      - name: Run integration tests (when present)
+      - name: Run integration tests
         working-directory: backend
-        run: |
-          if find tests/integration -name 'test_*.py' -print -quit | grep -q .; then
-            pytest tests/integration
-          else
-            echo "Aucun test d'intégration à ce stade (sera ajouté en phase 2)."
-          fi
+        run: pytest tests/integration
 
       - name: Docker Compose smoke test
         run: |
           cp .env.example .env
           docker compose config --quiet
           docker compose up --build -d --wait --wait-timeout 240
-          curl -fsS http://127.0.0.1:18000/health
+          curl -fsS http://127.0.0.1:18000/health | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:18000/openapi.json | python -c "
+          import json, sys
+          paths = set(json.load(sys.stdin)['paths'])
+          required = {'/api/auth/login', '/api/documents', '/api/admin/users'}
+          missing = required - paths
+          assert not missing, f'Routes OpenAPI manquantes : {sorted(missing)}'
+          print('OPENAPI_OK')
+          "
+          docker compose exec -T backend alembic current | grep -q '0002_'
           curl -fsS http://127.0.0.1:13000/ | grep -q "DocSecure"
-          docker compose down
           echo "COMPOSE_SMOKE_OK"
+
+      - name: Stop Compose stack (preserve volumes)
+        if: always()
+        run: |
+          if [ -f .env ]; then
+            docker compose down
+          fi

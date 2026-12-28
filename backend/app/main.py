@@ -1,21 +1,110 @@
 """Point d'entrée de l'API FastAPI DocSecure Lab."""
 
-from fastapi import FastAPI
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
 
 from app.api.router import api_router
 from app.api.routes.health import router as health_router
 from app.core.config import get_settings
+from app.services.errors import ServiceError
 
+logger = logging.getLogger(__name__)
 settings = get_settings()
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.1.0",
+    version="0.2.0",
     description=(
-        "API REST du projet académique DocSecure Lab — gestion de documents confidentiels. "
-        "Phase actuelle : squelette d'initialisation (santé et documentation OpenAPI)."
+        "API REST du projet académique DocSecure Lab — gestion sécurisée de documents "
+        "confidentiels (authentification JWT, rôles USER/ADMIN, stockage de fichiers)."
     ),
 )
+
+
+@app.middleware("http")
+async def add_security_headers(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    """Ajoute un identifiant de corrélation et des en-têtes de sécurité de base."""
+    request_id = uuid.uuid4().hex
+    request.state.request_id = request_id
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = request_id
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if request.url.path.startswith(("/api", "/health")):
+        response.headers.setdefault(
+            "Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"
+        )
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition", "X-Request-ID"],
+    max_age=600,
+)
+
+
+@app.exception_handler(ServiceError)
+async def handle_service_error(request: Request, exc: ServiceError) -> JSONResponse:
+    """Traduit les erreurs métier en réponses JSON génériques."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=exc.headers,
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    """Retourne les erreurs de validation sans réexposer les valeurs saisies.
+
+    Le format par défaut de FastAPI inclut ``input`` (qui peut contenir un mot
+    de passe) et ``ctx`` (détails internes). Seuls le chemin et un message
+    générique sont conservés.
+    """
+    errors = [
+        {
+            "loc": [str(part) for part in error.get("loc", ())],
+            "msg": str(error.get("msg", "Valeur invalide.")),
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={"detail": errors},
+    )
+
+
+@app.exception_handler(Exception)
+async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
+    """Masque les détails techniques et rattache l'erreur à un identifiant de corrélation."""
+    request_id = getattr(request.state, "request_id", uuid.uuid4().hex)
+    logger.exception("Erreur interne non gérée [request_id=%s]", request_id)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Erreur interne du serveur.", "request_id": request_id},
+    )
+
 
 app.include_router(health_router)
 app.include_router(api_router)
