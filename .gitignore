@@ -63,6 +63,7 @@ reports/
 zap-report*.html
 zap-report*.json
 zap-report*.xml
+.schemathesis/
 
 # =============================================================================
 # IDE / OS
