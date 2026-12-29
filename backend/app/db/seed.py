@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import uuid
 from dataclasses import dataclass
@@ -105,6 +106,23 @@ def _documents() -> list[SeedDocument]:
     pdf_bytes = (
         b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
     )
+    # Images minimales fictives (1x1) pour couvrir les types autorisés PNG et JPEG.
+    png_bytes = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUB"
+        "AScY42YAAAAASUVORK5CYII="
+    )
+    jpeg_bytes = base64.b64decode(
+        "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////"
+        "////////////////////////////////////////////2wBDAf//////////////////////////"
+        "////////////////////////////////////////////////////////////wAARCAABAAEDASIAAhEB"
+        "AxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIQ"
+        "AxAAAAEf/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABBQJ//8QAFBEBAAAAAAAAAAAAAAAA"
+        "AAAAAP/aAAgBAwEBPwF//8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAgBAgEBPwF//8QAFBAB"
+        "AAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAGPwJ//8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQAB"
+        "PyF//9oADAMBAAIAAwAAABD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oACAEDAQE/EH//xAAUEQEA"
+        "AAAAAAAAAAAAAAAAAAAA/9oACAECAQE/EH//xAAUEAEAAAAAAAAAAAAAAAAAAAAA/9oACAEBAAE/"
+        "EH//2Q=="
+    )
     return [
         SeedDocument(
             account_label="user_a",
@@ -153,6 +171,24 @@ def _documents() -> list[SeedDocument]:
             filename="plan-fictif.pdf",
             content=pdf_bytes,
             content_type="application/pdf",
+        ),
+        SeedDocument(
+            account_label="user_a",
+            key="logo-png",
+            title="Logo fictif — image PNG",
+            description="Image PNG fictive de démonstration (1x1) pour les tests de laboratoire.",
+            filename="logo-fictif.png",
+            content=png_bytes,
+            content_type="image/png",
+        ),
+        SeedDocument(
+            account_label="user_b",
+            key="photo-jpeg",
+            title="Photo fictive — image JPEG",
+            description="Image JPEG fictive de démonstration (1x1) pour les tests de laboratoire.",
+            filename="photo-fictive.jpg",
+            content=jpeg_bytes,
+            content_type="image/jpeg",
         ),
         SeedDocument(
             account_label="admin",

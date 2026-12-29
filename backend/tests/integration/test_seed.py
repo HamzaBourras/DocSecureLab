@@ -49,7 +49,7 @@ def test_seed_is_idempotent_and_accounts_can_login(client: TestClient) -> None:
 
     assert first.users_created == 3
     assert first.users_existing == 0
-    assert first.documents_created == 5
+    assert first.documents_created == 7
     assert first.documents_existing == 0
     assert [user.email for user in users] == [
         "admin@lab.test",
@@ -71,9 +71,15 @@ def test_seed_is_idempotent_and_accounts_can_login(client: TestClient) -> None:
         assert document.file_size == stored.stat().st_size
         assert document.file_path == Path(document.file_path).name
     assert owner_counts == {
-        "user.a@lab.test": 2,
-        "user.b@lab.test": 2,
+        "user.a@lab.test": 3,
+        "user.b@lab.test": 3,
         "admin@lab.test": 1,
+    }
+    assert {document.content_type for document in documents} == {
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
     }
 
     # Deuxième exécution : aucun doublon, aucun écrasement de mot de passe.
@@ -82,13 +88,13 @@ def test_seed_is_idempotent_and_accounts_can_login(client: TestClient) -> None:
     assert second.users_created == 0
     assert second.users_existing == 3
     assert second.documents_created == 0
-    assert second.documents_existing == 5
+    assert second.documents_existing == 7
     with SessionLocal() as db:
         user_count = db.scalar(select(func.count(User.id)))
         document_count = db.scalar(select(func.count(Document.id)))
         second_hash = db.scalar(select(User.hashed_password).where(User.email == "user.a@lab.test"))
     assert user_count == 3
-    assert document_count == 5
+    assert document_count == 7
     assert second_hash == first_hash
 
     # Les comptes fictifs se connectent avec les mots de passe de seed.
@@ -97,7 +103,7 @@ def test_seed_is_idempotent_and_accounts_can_login(client: TestClient) -> None:
     token_a = login_a.json()["access_token"]
     listed = client.get("/api/documents", headers=auth_headers(token_a))
     assert listed.status_code == 200
-    assert len(listed.json()) == 2
+    assert len(listed.json()) == 3
     first_doc_id = listed.json()[0]["id"]
     downloaded = client.get(
         f"/api/documents/{first_doc_id}/download", headers=auth_headers(token_a)
@@ -110,7 +116,7 @@ def test_seed_is_idempotent_and_accounts_can_login(client: TestClient) -> None:
     token_admin = login_admin.json()["access_token"]
     admin_documents = client.get("/api/documents", headers=auth_headers(token_admin))
     assert admin_documents.status_code == 200
-    assert len(admin_documents.json()) == 5
+    assert len(admin_documents.json()) == 7
 
 
 def test_seed_refuses_missing_placeholder_or_short_passwords() -> None:
