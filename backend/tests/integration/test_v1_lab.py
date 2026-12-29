@@ -188,3 +188,32 @@ def test_v1_lab04_sql_injection_search(client: TestClient) -> None:
         item["owner_id"] != user_a["id"] and item["title"] == "Rapport secret lab04"
         for item in payload
     ), payload
+
+
+def test_v1_lab06_cors_misconfiguration(client: TestClient) -> None:
+    """LAB-06 : toute origine est autorisée, y compris pour les méthodes d'écriture."""
+    origin = "http://attaquant.local"
+
+    preflight = client.options(
+        "/api/documents",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "DELETE",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert preflight.status_code == 200
+    allowed_origin = preflight.headers["access-control-allow-origin"]
+    assert allowed_origin in {"*", origin}
+    allowed_methods = preflight.headers["access-control-allow-methods"]
+    assert "DELETE" in allowed_methods
+    assert "PUT" in allowed_methods
+    assert "authorization" in preflight.headers["access-control-allow-headers"].lower()
+
+    _, token = create_user_session(client, "lab06@lab.test", "lab06_user")
+    simple = client.get(
+        "/api/documents",
+        headers={"Origin": origin, **auth_headers(token)},
+    )
+    assert simple.status_code == 200
+    assert simple.headers["access-control-allow-origin"] in {"*", origin}

@@ -22,6 +22,7 @@ def test_health_and_api_security_headers(client: TestClient) -> None:
 
 
 def test_cors_allows_only_configured_origins(client: TestClient) -> None:
+    """V1 LAB-06 : la liste blanche est remplacée par un wildcard permissif."""
     settings = get_settings()
     allowed_origin = settings.cors_origins_list[0]
 
@@ -34,22 +35,28 @@ def test_cors_allows_only_configured_origins(client: TestClient) -> None:
         },
     )
     assert preflight.status_code == 200
-    assert preflight.headers["access-control-allow-origin"] == allowed_origin
+    assert preflight.headers["access-control-allow-origin"] in {"*", allowed_origin}
     assert "access-control-allow-credentials" not in preflight.headers
 
-    rejected = client.options(
+    # V1 LAB-06 : une origine inconnue est désormais acceptée par le préflight.
+    attacker_preflight = client.options(
         "/api/auth/login",
         headers={
             "Origin": "https://attaquant.example",
-            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Method": "DELETE",
+            "Access-Control-Request-Headers": "authorization,content-type",
         },
     )
-    assert rejected.status_code == 400
-    assert "access-control-allow-origin" not in rejected.headers
+    assert attacker_preflight.status_code == 200
+    assert attacker_preflight.headers["access-control-allow-origin"] in {
+        "*",
+        "https://attaquant.example",
+    }
+    assert "DELETE" in attacker_preflight.headers["access-control-allow-methods"]
 
     simple = client.get(
         "/api/documents",
         headers={"Origin": "https://attaquant.example"},
     )
     assert simple.status_code == 401
-    assert "access-control-allow-origin" not in simple.headers
+    assert simple.headers["access-control-allow-origin"] in {"*", "https://attaquant.example"}
