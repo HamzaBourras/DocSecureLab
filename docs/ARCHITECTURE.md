@@ -1,9 +1,9 @@
 # Architecture applicative — DocSecure Lab
 
-> Phase 2 (P2.1–P2.7) : l'architecture décrite ici est effectivement en place — API métier FastAPI,
-> authentification JWT, documents avec stockage de fichiers, administration, seed, interface React
-> complète et migration Alembic `0002`. Les 8 vulnérabilités intentionnelles restent à introduire
-> dans une phase ultérieure (V1).
+> Phase 3 : l'architecture décrite ici est celle de la V1 intentionnellement vulnérable — API métier
+> FastAPI, authentification JWT, documents avec stockage de fichiers, administration, seed,
+> interface React et migration Alembic `0002`. Les écarts V1 ciblés sont détaillés dans
+> `docs/lab/V1_VULNERABILITY_PLAN.md`.
 
 ## 1. Vue d'ensemble
 
@@ -45,12 +45,12 @@ Points clés :
 - Les ports hôtes 18000/13000 évitent les conflits avec d'autres projets Docker locaux (8000/3000).
 - `restart: unless-stopped`, healthchecks sur les trois services, `depends_on` avec
   `condition: service_healthy` (backend attend `db`, frontend attend `backend`).
-- Le backend s'exécute avec l'utilisateur non-root `app` et applique `alembic upgrade head` avant
-  de lancer Uvicorn.
+- Le backend s'exécute avec l'utilisateur non-root `app`, applique `alembic upgrade head`, exécute
+  le seed idempotent puis lance Uvicorn.
 
 ## 2. Flux de données
 
-### 2.1 Flux actuel (phase 2)
+### 2.1 Flux de référence V0 et écarts V1
 
 1. Le navigateur charge la SPA React servie par Nginx (pages accueil, connexion, inscription,
    documents, détail/édition, profil, administration, 404).
@@ -68,10 +68,10 @@ Points clés :
 5. **Administration** : `/api/admin/*` réservé au rôle `ADMIN` (liste des utilisateurs, rôles,
    activation, statistiques), avec interdiction d'auto-rétrogradation et d'auto-désactivation.
 6. **Déconnexion** : `POST /api/auth/logout` enregistre le `jti` dans `revoked_tokens`.
-7. **Seed** : `python -m app.db.seed` crée de manière idempotente 3 comptes fictifs et 5 documents
-   fictifs avec fichiers stockés de façon déterministe.
-8. **Version vulnérable V1 (à venir)** : 8 faiblesses intentionnelles ciblées (`LAB-01` à
-   `LAB-08`), documentées dans `docs/SECURITY_SCENARIOS.md`, ne sont pas encore implémentées.
+7. **Seed** : le démarrage Docker exécute `python -m app.db.seed` ; la commande crée de manière
+   idempotente 3 comptes fictifs et 7 documents V1 avec fichiers stockés de façon déterministe.
+8. **Version vulnérable V1** : 8 faiblesses intentionnelles ciblées (`LAB-01` à `LAB-08`),
+   documentées dans `docs/SECURITY_SCENARIOS.md`, sont présentes dans la branche V1.
 
 ## 3. Structure du backend
 
@@ -215,9 +215,9 @@ ajouté).
 - gestion générique des erreurs avec `X-Request-ID`/`request_id` ;
 - pas de HSTS sur HTTP local (limitation documentée).
 
-### 7.2 Version vulnérable V1 (à venir, non implémentée)
+### 7.2 Version vulnérable V1 (implémentée)
 
-Huit faiblesses **intentionnelles et documentées** prévues pour la phase d'audit :
+Huit faiblesses **intentionnelles et documentées** sont présentes dans la branche V1 :
 
 | ID | Zone | Faiblesse intentionnelle (V1) |
 |---|---|---|

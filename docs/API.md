@@ -9,9 +9,10 @@ Documentation interactive générée par FastAPI :
 - ReDoc : `GET /redoc`
 - Contrat OpenAPI JSON : `GET /openapi.json`
 
-> **État à jour (phase 2, P2.1–P2.7)** : les endpoints métier ci-dessous sont implémentés et
-> couverts par les tests d'intégration. Cette version constitue le **socle sécurisé** de la phase 2 :
-> les 8 vulnérabilités intentionnelles `LAB-01` à `LAB-08` ne sont pas encore introduites.
+> **Positionnement documentaire :** ce fichier décrit le contrat métier et le socle V0. Sur la
+> branche V1 actuelle, les écarts intentionnels de `LAB-01` à `LAB-08` s'appliquent aux routes
+> indiquées dans `docs/SECURITY_SCENARIOS.md` et `docs/lab/V1_VULNERABILITY_PLAN.md`. Les résultats
+> d'audit doivent être établis à partir du code et de preuves collectées, pas de ce contrat seul.
 
 ## 1. Convention et sécurité générales
 

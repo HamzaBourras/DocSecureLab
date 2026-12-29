@@ -3,14 +3,12 @@
 Ce document décrit les **8 scénarios vulnérables intentionnels** du laboratoire (`LAB-01` à
 `LAB-08`), ainsi que les **contrôles de base actifs dès V1**.
 
-> **Statut : scénarios V1 planifiés — non implémentés.** La phase 2 (P2.1–P2.7) fournit le
-> **socle sécurisé fonctionnel** (auth JWT, CRUD documents avec fichiers, rôles/admin, frontend,
-> seed, tests). Les 8 faiblesses intentionnelles ci-dessous ne sont pas encore introduites dans le
-> code : les comportements « attendu vulnérable » et « attendu sécurisé » décrivent le contrat de
-> test des phases suivantes. Aucun résultat d'audit n'est encore observé et rien dans ce document
-> ne constitue une preuve d'audit. Les tests d'intégration actuels vérifient le socle sécurisé
-> (par exemple `403` pour l'accès aux documents d'autrui, `401` pour les JWT invalides, requêtes
-> SQL paramétrées).
+> **Statut : contrat des scénarios V1 — implémentation présente, preuves de Phase 4 à collecter.**
+> Les 8 faiblesses intentionnelles sont présentes dans le code de la branche V1 et leurs résultats
+> sont décrits séparément dans `docs/lab/V1_VALIDATION_REPORT.md`. Ce document conserve les
+> préconditions, procédures, critères de confirmation et corrections attendues ; il ne constitue
+> pas à lui seul une preuve d'audit. Les contrôles non ciblés par LAB-01 à LAB-08 restent décrits
+> comme contrôles de base.
 
 ## Cadre commun
 
@@ -24,7 +22,7 @@ Ce document décrit les **8 scénarios vulnérables intentionnels** du laboratoi
 - **Preuves** : à collecter dans `docs/evidence/` après assainissement (aucun jeton, cookie ou
   secret réel dans les captures ; utiliser des valeurs tronquées ou fictives).
 - **Distinction V1 / V2** :
-  - **V1** (étiquette prévue `v1.0.0-audit-vulnerable`) : comportement volontairement vulnérable ;
+  - **V1** (branche `audit/v1-vulnerable`, tag `v1.0-vulnerable`) : comportement volontairement vulnérable ;
   - **V2** (étiquette prévue `v2.0.0-secure`) : comportement attendu après correction.
 
 ---
@@ -40,7 +38,7 @@ Ce document décrit les **8 scénarios vulnérables intentionnels** du laboratoi
 | **Composant / endpoint** | `GET /api/documents/{id}` (backend, accès aux données) |
 | **Menace STRIDE** | Information Disclosure (T8) |
 | **Exigences ASVS** | 8.2.2, 8.3.1 |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** Un utilisateur authentifié fournit l'identifiant d'un document qui ne lui appartient
 pas ; en V1, le backend vérifie seulement que la requête est authentifiée et retourne le document
@@ -91,7 +89,7 @@ attendu consigné dans `docs/AUDIT_REPORT.md`.
 | **Composant / endpoint** | `PUT /api/documents/{id}`, `DELETE /api/documents/{id}` |
 | **Menace STRIDE** | Tampering (T3) |
 | **Exigences ASVS** | 8.2.2, 8.3.1 |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** En V1, les opérations d'écriture et de suppression vérifient l'authentification mais
 pas la propriété du document : `user.a` peut modifier le titre/contenu du document de `user.b` ou le
@@ -144,7 +142,7 @@ tests d'intégration.
 | **Composant / endpoint** | `GET /api/admin/users`, `PATCH /api/admin/users/{id}/role`, `PATCH /api/admin/users/{id}/activation`, `GET /api/admin/stats` |
 | **Menace STRIDE** | Elevation of Privilege (T14) |
 | **Exigences ASVS** | 8.2.1, 8.3.1 |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** En V1, les routes `/api/admin/*` exigent un jeton valide mais ne contrôlent pas le
 rôle `ADMIN` : un `USER` peut lister les comptes, changer son propre rôle en `ADMIN` ou désactiver
@@ -201,7 +199,7 @@ journal des refus.
 | **Composant / endpoint** | `GET /api/documents/search?q=...` |
 | **Menace STRIDE** | Tampering (T5), Information Disclosure |
 | **Exigences ASVS** | 2.2.1, 2.2.2 |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** En V1, la recherche construit la clause SQL par concaténation de chaîne (par
 exemple `text(f"... LIKE '%{q}%'")`), ce qui permet de manipuler la requête. En V2, la requête est
@@ -256,7 +254,7 @@ rapport Semgrep avant/après.
 | **Composant / endpoint** | `POST /api/documents`, `PUT /api/documents/{id}`, affichage frontend du document |
 | **Menace STRIDE** | Tampering (T6), Information Disclosure (T11) |
 | **Exigences ASVS** | 1.2.1, 1.3.1, 3.2.2 |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** En V1, le backend stocke le contenu sans neutralisation HTML et le frontend rend le
 contenu avec `dangerouslySetInnerHTML` (ou équivalent). La CSP inclut volontairement `unsafe-inline`
@@ -311,7 +309,7 @@ capture après correction montrant le texte échappé, en-têtes CSP avant/aprè
 | **Composant / endpoint** | Middleware CORS FastAPI (toutes routes `/api/*`) |
 | **Menace STRIDE** | Information Disclosure (T10) |
 | **Exigences ASVS** | 3.4.2 |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** En V1, le middleware CORS autorise des origines non fiables (wildcard `*` ou
 réflexion arbitraire de l'en-tête `Origin`) avec les méthodes et en-têtes sensibles, permettant à un
@@ -366,7 +364,7 @@ d'intégration.
 | **Composant / endpoint** | Dépendance d'authentification (`Authorization: Bearer`) sur toutes les routes protégées |
 | **Menace STRIDE** | Spoofing (T1), Elevation of Privilege (T15) |
 | **Exigences ASVS** | 7.2.1, 9.1.1, 9.1.2, 9.2.1, 9.2.3 |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** En V1, le décodage du jeton est volontairement faible : par exemple
 `jwt.decode(..., options={"verify_signature": False})` (ou acceptation de l'algorithme `none`, ou
@@ -428,7 +426,7 @@ après, tests unitaires.
 | **Composant / endpoint** | `/actuator/health`, `/actuator/metrics`, `/actuator/env`, réponses d'erreur non maîtrisées |
 | **Menace STRIDE** | Information Disclosure (T9) |
 | **Exigences ASVS** | 16.5.1, 13.3.1 (non-divulgation des secrets) |
-| **Statut** | Planifié — non implémenté |
+| **Statut** | Implémenté dans la V1 — preuve de Phase 4 à collecter |
 
 **Description.** En V1, des équivalents de laboratoire des endpoints Actuator sont exposés sans
 authentification et les erreurs non gérées renvoient des traces détaillées (chemins, requêtes SQL,

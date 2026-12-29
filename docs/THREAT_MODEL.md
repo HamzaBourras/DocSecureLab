@@ -1,8 +1,9 @@
 # Modélisation des menaces — DocSecure Lab
 
-Méthodologie **STRIDE**, appliquée à l'architecture cible de DocSecure Lab (phase 2 : version
-vulnérable V1 puis version sécurisée V2). Ce document est un livrable de conception : il ne contient
-aucun résultat de test.
+Méthodologie **STRIDE**, appliquée à l'architecture de DocSecure Lab. La branche de travail
+actuelle est la V1 intentionnellement vulnérable (`audit/v1-vulnerable`, tag `v1.0-vulnerable`) ;
+la V2 sécurisée reste à venir. Ce document décrit les menaces et les contrôles attendus. Il ne
+remplace pas les preuves de la campagne Phase 4.
 
 ## 1. Périmètre et hypothèses
 

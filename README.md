@@ -4,12 +4,11 @@ Application Web d'**audit offensif et de sécurisation** d'une API REST de gesti
 confidentiels, réalisée dans le cadre du module **« Sécurité des applications »** (Master SDIA,
 ENSET Mohammedia, Université Hassan II de Casablanca).
 
-> **État actuel : phase 2 (P2.1 à P2.7) — socle sécurisé fonctionnel.**
-> L'application FastAPI/React/PostgreSQL est opérationnelle : authentification JWT, rôles
-> `USER`/`ADMIN`, CRUD documentaire avec upload de fichiers, interface complète, administration,
-> seed fictif, tests unitaires/intégration/frontend, migration Alembic `0002` et documentation.
-> **Les 8 vulnérabilités intentionnelles `LAB-01` à `LAB-08` ne sont pas encore implémentées** et
-> aucun audit offensif n'a encore été exécuté. Voir la section
+> **État actuel : Phase 3 — préparation du rapport et de la méthodologie d'audit V1.**
+> L'application FastAPI/React/PostgreSQL est opérationnelle et la branche
+> `audit/v1-vulnerable` contient les huit vulnérabilités intentionnelles `LAB-01` à `LAB-08`.
+> La campagne complète Burp/ZAP/Semgrep/Schemathesis de Phase 4 reste à exécuter et à prouver.
+> Voir la section
 > [État d'avancement](#état-davancement).
 
 ---
@@ -88,8 +87,9 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Le démarrage du backend exécute automatiquement `alembic upgrade head`. La pile est saine lorsque
-les trois services sont `healthy`.
+Le démarrage du backend exécute automatiquement `alembic upgrade head`, puis le seed idempotent
+des comptes et documents fictifs définis dans `.env`. La pile est saine lorsque les trois services
+sont `healthy`.
 
 ### 4.3 Vérifier
 
@@ -106,14 +106,15 @@ docker compose exec -T db psql -U docsecure -d docsecure_lab -c "SELECT version_
 docker compose exec -T db psql -U docsecure -d docsecure_lab -c "\dt"
 ```
 
-La migration attendue est `0002_document_files_and_username`. Le seed explicite des comptes et
-documents fictifs s'exécute via :
+La migration attendue est `0002_document_files_and_username`. Le seed est exécuté automatiquement
+au démarrage et peut aussi être relancé manuellement via :
 
 ```bash
 docker compose exec -T backend python -m app.db.seed
 ```
 
-Le seed est idempotent (2e exécution : aucun doublon) et refuse les mots de passe absents,
+Le seed est idempotent (redémarrage ou 2e exécution : aucun doublon, aucun écrasement de mot de
+passe existant) et refuse les mots de passe absents,
 placeholders ou trop courts.
 
 ### 4.4 Arrêt
@@ -245,7 +246,7 @@ correction est prête localement et attend son push puis sa réexécution.
 ├── .gitattributes                # fins de ligne normalisées (scripts en LF)
 ├── docker-compose.yml            # db (réseau interne) + backend + frontend
 ├── backend/
-│   ├── Dockerfile                # image Python 3.12 non-root, migrations au démarrage
+│   ├── Dockerfile                # image Python 3.12 non-root, migrations + seed au démarrage
 │   ├── pyproject.toml            # dépendances + Ruff / mypy / pytest
 │   ├── alembic.ini
 │   ├── alembic/                  # env.py + migrations 0001_initial et 0002
@@ -272,9 +273,11 @@ correction est prête localement et attend son push puis sa réexécution.
 │   ├── ARCHITECTURE.md
 │   ├── API.md
 │   ├── THREAT_MODEL.md
-│   ├── SECURITY_SCENARIOS.md     # 8 fiches LAB-01 à LAB-08 (planifiées)
+│   ├── SECURITY_SCENARIOS.md     # 8 fiches LAB-01 à LAB-08
 │   ├── ASVS_MATRIX.md
-│   ├── AUDIT_REPORT.md           # modèle, à compléter après les tests réels
+│   ├── AUDIT_REPORT.md           # rapport et état de préparation Phase 3
+│   ├── AUDIT_METHODOLOGY.md      # méthodologie Phase 4
+│   ├── AUDIT_FINDINGS_REGISTER.md# registre LAB-01 à LAB-08
 │   └── evidence/                 # preuves d'audit assainies (dossiers par outil)
 ├── PROJECT_CONTEXT.md            # contexte, périmètre, décisions, gouvernance
 ├── README.md
@@ -288,8 +291,8 @@ correction est prête localement et attend son push puis sa réexécution.
 - `main` : branche stable.
 - `develop` : branche d'intégration (dernier commit poussé `1217f6f` : phase 2 P2.1–P2.7).
 - Branches de travail : `feat/*`, `test/*`, `fix/*`.
-- Étiquettes prévues : `v1.0.0-audit-vulnerable` (version vulnérable auditée), puis
-  `v2.0.0-secure` (version corrigée).
+- Étiquettes : `v1.0-vulnerable` (version vulnérable de référence), puis `v2.0.0-secure`
+  (version corrigée à venir).
 - Dépôt distant `origin` configuré (`HamzaBourras/DocSecureLab`) ; la phase 2 est poussée sur
   `develop`. La correction locale du `Frontend CI` reste non commitée/non poussée en attente
   d'autorisation explicite.
@@ -337,9 +340,11 @@ Workflows préparés :
 | P2.5 | Frontend complet (auth, documents, profil, administration, 404, responsive) | Terminé et vérifié (16 tests Vitest, typecheck, lint, build) |
 | P2.6 | Seed fictif idempotent | Terminé et vérifié (idempotence, connexion, refus placeholders) |
 | P2.7 | Tests, validation migration/seed/Docker, documentation, CI | Implémenté et poussé ; validation locale complète ; `Backend CI` et `Integration CI` verts, `Frontend CI` en attente de réexécution après correction locale |
-| Phase 2bis | Introduction des 8 vulnérabilités intentionnelles V1 et audit | **À venir** |
-| Phase 3 | Audit offensif (Burp, ZAP, Semgrep, Schemathesis, ASVS) | **À venir** |
-| Phase 4 | Sécurisation et validation avant/après | **À venir** |
+| Phase 2bis | Introduction et validation locale des 8 vulnérabilités V1 | Terminé sur `audit/v1-vulnerable` |
+| Phase 3 | Préparation du rapport technique et de la méthodologie | En cours |
+| Phase 4 | Audit offensif et collecte des preuves | À venir |
+| Phase 5 | Fiches de vulnérabilités et rapport final | À venir |
+| Phase 6 | Sécurisation et validation avant/après | À venir |
 
 ### Limites connues et points d'attention
 
@@ -355,8 +360,8 @@ Workflows préparés :
 - **CI** : dernier passage GitHub Actions sur `develop` : `Backend CI` et `Integration CI` réussis,
   `Frontend CI` en échec sur le mock de téléchargement (Node 22/jsdom/Undici). La correction locale
   n'a pas encore été poussée ni revérifiée sur GitHub (autorisation explicite requise).
-- **Vulnérabilités intentionnelles** : `LAB-01` à `LAB-08` ne sont pas encore implémentées ; le code
-  actuel contient le socle sécurisé de la phase 2.
+- **Vulnérabilités intentionnelles** : `LAB-01` à `LAB-08` sont présentes dans la V1 ; aucune
+  correction V2 ne doit être appliquée pendant l'audit.
 - **Documents legacy migrés** : la migration `0002` conserve les contenus texte dans `description`
   mais ne crée pas de fichier physique pour les anciens documents (téléchargement `404` jusqu'à
   remplacement du fichier).

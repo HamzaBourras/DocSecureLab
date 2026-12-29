@@ -66,9 +66,9 @@ pour la phase d'audit offensif. La version sécurisée fera l'objet d'une branch
    ```
 
    Aucun secret réel, aucune valeur de production et aucun fichier `.env` ne doit être committé.
-   Les mots de passe seed ne sont utilisés que par `python -m app.db.seed` ; les valeurs de
-   `.env` restent locales et ne sont jamais exposées par `/actuator/env` (qui n'affiche que des
-   valeurs fictives codées en dur).
+   Le démarrage Docker exécute automatiquement `python -m app.db.seed` ; la commande peut aussi
+   être relancée manuellement. Les valeurs de `.env` restent locales et ne sont jamais exposées
+   par `/actuator/env` (qui n'affiche que des valeurs fictives codées en dur).
 
 ## 4. Démarrer la pile
 
@@ -90,6 +90,9 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:13000/
 ```
 
 ## 5. Charger les données fictives (seed idempotent)
+
+Le démarrage Docker exécute déjà le seed après les migrations. La commande suivante sert à le
+relancer manuellement ou à restaurer les comptes/documents manquants :
 
 ```bash
 bash scripts/seed-lab.sh

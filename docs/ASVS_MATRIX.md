@@ -4,13 +4,11 @@ Référentiel : **OWASP Application Security Verification Standard (ASVS) 5.0**.
 Les identifiants et libellés ci-dessous ont été extraits du dépôt officiel
 `OWASP/ASVS` (branche `master`, dossier `5.0/en`) le 28/12/2026.
 
-> **État des résultats (phase 2 — P2.1 à P2.7)** : le code actuel est le **socle sécurisé**
-> fonctionnel (auth JWT/Argon2id, documents avec fichiers, rôles/admin, frontend, seed). Les 8
-> vulnérabilités intentionnelles `LAB-01` à `LAB-08` ne sont pas encore introduites ; les colonnes
-> « V1 attendu » et « V2 cible » restent donc des contrats de test, tandis que la colonne
-> « Résultat mesuré (phase 2) » ne contient que des vérifications réellement exécutées
-> (tests automatisés et smoke test local). Les preuves d'audit formelles seront déposées dans
-> `docs/evidence/asvs/` lors des phases suivantes.
+> **État Phase 3** : la branche actuelle est la V1 intentionnellement vulnérable et les 8 scénarios
+> `LAB-01` à `LAB-08` sont présents dans le code. Les résultats décrits comme mesures de phase 2
+> sont des références de tests ou de smoke tests antérieurs ; ils ne sont pas des preuves formelles
+> de la campagne Phase 4. Le statut de préparation ci-dessous reste `NOT TESTED` tant qu'une
+> procédure d'audit et une preuve assainie ne sont pas liées à l'exigence.
 
 ## 1. Périmètre de sélection
 
@@ -60,7 +58,28 @@ Légende :
 - **Mesuré phase 2** : test automatisé ou commande exécuté sur le socle sécurisé actuel ;
 - **Partiel** : vérification partielle, point restant à couvrir en phase d'audit ;
 - **Limite documentée** : non applicable localement (HTTP) ou écart assumé ;
-- **V1 attendu / V2 cible** : contrats de test pour les phases ultérieures (V1 non encore implémentée).
+- **V1 attendu / V2 cible** : comportements et protections de comparaison ; la V1 est implémentée,
+  mais le statut d'audit exige une preuve indépendante.
+
+## 3.1 Statut de préparation de l'audit
+
+Le statut ci-dessous concerne la preuve de la campagne Phase 4, et non l'existence de tests
+unitaires ou d'une validation locale antérieure. Aucune exigence n'est marquée `PASS` ou `FAIL`
+avant la collecte d'une preuve reliée dans `docs/evidence/asvs/`.
+
+| Exigences | Composant principal | Méthode prévue | Statut Phase 3 | Preuve |
+|---|---|---|---|---|
+| 1.2.1, 1.3.1 | Frontend React, CSP Nginx | Revue du rendu, charge HTML locale, en-têtes CSP | `NOT TESTED` | À produire |
+| 2.2.1, 2.2.2 | Schémas et services backend | Requêtes invalides et contournement de l'interface | `NOT TESTED` | À produire |
+| 3.4.1 | Reverse proxy / déploiement HTTPS | Vérification de l'en-tête HSTS dans le contexte applicable | `NOT TESTED` | À produire ou limite documentée |
+| 3.4.2 | Middleware CORS | Préflight et origine autorisée/non autorisée | `NOT TESTED` | À produire |
+| 6.3.1, 6.3.2 | Authentification et seed | Limitation, journalisation, comptes par défaut et placeholders | `NOT TESTED` | À produire |
+| 7.2.1, 7.4.1 | Dépendances JWT et révocation | Jeton altéré, déconnexion et réutilisation | `NOT TESTED` | À produire |
+| 8.1.1, 8.2.1, 8.2.2, 8.3.1 | Services d'autorisation | Tests croisés USER/ADMIN/propriétaire | `NOT TESTED` | À produire |
+| 9.1.1, 9.1.2, 9.2.1, 9.2.3 | Validation JWT | Signature, algorithme, expiration, issuer et audience | `NOT TESTED` | À produire |
+| 13.3.1 | `.env`, Git, images et CI | Revue des fichiers suivis et scan de secrets autorisé | `NOT TESTED` | À produire |
+| 16.3.1 | Authentification et logs | Succès/échecs, métadonnées et journalisation | `NOT TESTED` | À produire |
+| 16.5.1 | Gestionnaire d'erreurs | Erreurs contrôlées, absence de traces et de secrets | `NOT TESTED` | À produire |
 
 | ID | Mécanisme de protection | Procédure de vérification | Résultat mesuré (phase 2) | V1 attendu | V2 cible | Preuve |
 |---|---|---|---|---|---|---|

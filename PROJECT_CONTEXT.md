@@ -27,7 +27,7 @@ consulter des statistiques globales.
 Le domaine reste volontairement simple : il sert de support à l'expérimentation des vulnérabilités
 et des protections, pas à produire une interface complexe.
 
-## 3. Périmètre de la phase actuelle (phase 2 : socle V0 puis V1 vulnérable)
+## 3. Périmètre de la phase actuelle (Phase 3 : préparation du rapport et de l'audit)
 
 **Initialisation I.1–I.6 terminée** : dépôt Git, squelette FastAPI/React/PostgreSQL, Docker Compose,
 CI, outillage sécurité et documentation de cadrage.
@@ -51,7 +51,7 @@ complète, CI Frontend GitHub en attente de réexécution après push de la corr
 - **P2.5** : interface React complète (accueil, connexion, inscription, documents avec recherche,
   création, détail, édition, remplacement de fichier, téléchargement, suppression, profil,
   administration, 404, états chargement/erreurs/confirmations, responsive) et 16 tests Vitest/RTL.
-- **P2.6** : seed idempotent `python -m app.db.seed` (3 comptes, 5 documents fictifs, UUID5 stable,
+- **P2.6** : seed idempotent automatique au démarrage Docker et relançable via `python -m app.db.seed` (3 comptes, 5 documents fictifs, UUID5 stable,
   refus des mots de passe absents/placeholders/trop courts).
 - **P2.7** : tests unitaires et d'intégration (44 tests backend au total), validation migration et
   seed sur base isolée, validation Docker Compose locale, smoke test API/frontend, mise à jour de
@@ -79,8 +79,8 @@ complète, CI Frontend GitHub en attente de réexécution après push de la corr
 **Explicitement exclu de cette phase (à venir) :**
 
 - audits offensifs Burp/ZAP/Semgrep/Schemathesis sur l'application V1 complète et production des
-  preuves d'audit (phase 3) ;
-- corrections V2 et comparaison avant/après de la phase 4 (branche/tag `v2.0.0-secure`).
+  preuves d'audit (Phase 4) ;
+- corrections V2 et comparaison avant/après des Phases 5 et 6 (branche/tag `v2.0.0-secure`).
 
 Toute affirmation de test dans la documentation correspond à un test réellement exécuté. Les
 résultats non encore obtenus sont marqués « à compléter ».
@@ -102,7 +102,7 @@ résultats non encore obtenus sont marqués « à compléter ».
 | Stockage fichiers | Volume Docker nommé `uploads` monté sur `/data/uploads` (non public), écriture atomique, nom UUID, résolution anti-traversée |
 | Validation | Schémas Pydantic stricts `extra="forbid"` ; erreurs de validation renvoyées sans réexposer les valeurs saisies |
 | Permissions `ADMIN` | Lire et télécharger tous les documents (lecture seule), lister/consulter les utilisateurs, changer les rôles, activer/désactiver les comptes, consulter les statistiques globales ; ne peut pas modifier/supprimer les documents d'autrui ; ne peut pas modifier son propre rôle ni désactiver son propre compte ; contrôles appliqués côté backend |
-| Comptes de test | `user.a@lab.test` (`user_a`), `user.b@lab.test` (`user_b`), `admin@lab.test` (`admin`) ; mots de passe fournis par les variables `SEED_USER_A_PASSWORD`, `SEED_USER_B_PASSWORD`, `SEED_ADMIN_PASSWORD` ; seed explicite via `python -m app.db.seed` ou `bash scripts/seed-lab.sh` (pas de seed automatique au démarrage), idempotent, **7 documents fictifs en V1** (TXT/PDF/PNG/JPEG) |
+| Comptes de test | `user.a@lab.test` (`user_a`), `user.b@lab.test` (`user_b`), `admin@lab.test` (`admin`) ; mots de passe fournis par les variables `SEED_USER_A_PASSWORD`, `SEED_USER_B_PASSWORD`, `SEED_ADMIN_PASSWORD` ; seed automatique au démarrage Docker, relançable via `python -m app.db.seed` ou `bash scripts/seed-lab.sh`, idempotent, **7 documents fictifs en V1** (TXT/PDF/PNG/JPEG) |
 | Secrets locaux | `.env` ignoré par Git, généré localement à partir de `.env.example` |
 | Jeton côté frontend | Stocké dans `localStorage` et envoyé via `Authorization: Bearer` pour le laboratoire ; documenté comme non protégé contre le XSS ; alternative cookies `HttpOnly`/`Secure`/`SameSite` + CSRF à évaluer en phase de sécurisation |
 | Ports hôtes | `127.0.0.1:18000` (API) et `127.0.0.1:13000` (frontend) ; ports internes 8000 et 80 |

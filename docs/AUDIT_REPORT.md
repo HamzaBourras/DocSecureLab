@@ -1,13 +1,9 @@
-# Rapport d'audit de sécurité — DocSecure Lab
+# Rapport technique et méthodologie d'audit — DocSecure Lab
 
-> **Modèle (template) — aucun résultat n'est encore renseigné.**
-> Ce fichier reprend les champs exigés par le sujet (`Projet1_CCN_SDIA.pdf`, section 10.3) pour
-> chaque vulnérabilité confirmée. Il sera complété **uniquement après des tests réellement
-> exécutés** sur la version vulnérable V1, puis mis à jour après sécurisation V2.
->
-> **Règle** : un résultat d'outil (Semgrep, ZAP, Schemathesis) n'est jamais considéré comme une
-> vulnérabilité confirmée avant vérification manuelle et reproduction. Les faux positifs sont
-> consignés séparément.
+> **État : Phase 3 — préparation documentaire.** Aucun scan complet ni aucune campagne d'audit
+> Phase 4 n'est exécuté par ce document. Un outil ou une observation ne deviendra une preuve et
+> une vulnérabilité confirmée qu'après reproduction contrôlée, conservation d'une preuve assainie
+> et analyse manuelle.
 
 ## 1. Informations générales
 
@@ -15,118 +11,138 @@
 |---|---|
 | Projet | DocSecure Lab — audit offensif et sécurisation d'une application Web et de ses API REST |
 | Module | Sécurité des applications — Master SDIA, ENSET Mohammedia |
-| Groupe / membres | À compléter |
-| Version auditée (V1) | À compléter (étiquette cible `v1.0.0-audit-vulnerable`, commit : …) |
-| Version corrigée (V2) | À compléter (étiquette cible `v2.0.0-secure`, commit : …) |
-| Date de l'audit | À compléter |
+| Version préparée | V1 intentionnellement vulnérable, branche `audit/v1-vulnerable` |
+| Référence Git | Commit `6aeec0f1397ab270820e717853ddda9ddae90085`, tag `v1.0-vulnerable` |
+| Version corrigée | V2 prévue, branche/tag dédiés à créer après l'audit |
 | Environnement | Local uniquement — `http://127.0.0.1:13000` (frontend), `http://127.0.0.1:18000` (API) |
 | Référentiels | OWASP Top 10:2025, OWASP API Security Top 10:2023, OWASP WSTG, OWASP ASVS 5.0 |
-| Périmètre | Application DocSecure Lab (frontend, API, base PostgreSQL) et dépôt de code |
+| Données | Comptes et documents fictifs définis localement par `.env` |
+| Membres du groupe | À compléter par l'équipe |
 
-## 2. Synthèse exécutive
+## 2. Synthèse de Phase 3
 
-*(À compléter : 1 page maximum — nombre de vulnérabilités confirmées par gravité, principales
-conclusions, efficacité des corrections, risques résiduels.)*
+DocSecure Lab est une application académique de gestion de documents confidentiels utilisée pour
+illustrer le cycle complet d'un audit de sécurité applicative : conception d'une version
+fonctionnelle, préparation d'une V1 vulnérable, audit contrôlé, documentation des risques puis
+sécurisation en V2.
 
-## 3. Méthodologie
+La V1 contient huit scénarios intentionnels `LAB-01` à `LAB-08`. Le rapport de validation présent
+dans `docs/lab/V1_VALIDATION_REPORT.md` documente une campagne antérieure annoncée comme 8/8
+`CONFIRMED`. Cette information est une référence documentaire ; elle ne remplace pas la collecte
+des preuves de la Phase 4 prévue par le présent rapport.
 
-1. Reconnaissance de l'application locale et de son contrat OpenAPI (`/openapi.json`).
-2. Tests manuels avec **Burp Suite Community** (proxy, interception, modification des requêtes).
-3. Tests automatisés **Semgrep** (SAST) et revue manuelle des résultats.
-4. Tests automatisés **Schemathesis** à partir du contrat OpenAPI.
-5. Analyses **OWASP ZAP** passive et active.
-6. Vérification par rapport à la matrice **ASVS 5.0** (`docs/ASVS_MATRIX.md`).
-7. Reproduction manuelle de chaque alerte, qualification (confirmée / faux positif) et gravité
-   (CVSS ou échelle critique/haute/moyenne/faible — préciser l'échelle retenue).
+## 3. Contexte, objectifs et périmètre
 
-Toutes les attaques ont été exécutées sur l'application du groupe, en local, avec des données
-fictives.
+### 3.1 Objectifs pédagogiques
 
-## 4. Résultats par outil
+- comprendre les frontières de confiance d'une application Web/API conteneurisée ;
+- relier les contrôles de sécurité aux menaces STRIDE et aux exigences ASVS ;
+- reproduire uniquement dans le laboratoire local des scénarios d'accès non autorisé,
+  d'injection, de XSS, de mauvaise configuration et de validation JWT ;
+- distinguer une alerte automatique, une anomalie et une vulnérabilité confirmée ;
+- produire des preuves assainies et une comparaison V1/V2 traçable.
 
-### 4.1 Burp Suite Community
+### 3.2 Composants inclus
 
-*(À compléter : périmètre, manipulations, requêtes/réponses clés, renvoi vers
-`docs/evidence/burp/`.)*
+- SPA React servie par Nginx sur `127.0.0.1:13000` ;
+- API FastAPI/Uvicorn sur `127.0.0.1:18000` ;
+- PostgreSQL 16 accessible uniquement depuis le réseau Docker interne ;
+- routes d'authentification, documents, administration et endpoints `/actuator/*` de la V1 ;
+- code source et configuration nécessaires aux analyses Semgrep et ASVS.
 
-### 4.2 OWASP ZAP
+### 3.3 Exclusions et interdictions
 
-*(À compléter : analyse passive, analyse active, alertes examinées, faux positifs écartés, renvoi
-vers `docs/evidence/zap/`.)*
+- aucun système externe, domaine Internet, compte réel ou donnée personnelle ;
+- aucun test de déni de service, de charge agressive, de saturation ou de bruteforce massif ;
+- aucun accès direct destructif à la base applicative ;
+- aucune suppression de volume Docker, en particulier `docker compose down -v` ;
+- aucun audit de Docker Desktop, de Windows, du navigateur, de GitHub ou des fournisseurs tiers ;
+- aucune correction de code ou de configuration pendant les phases de préparation et d'audit.
 
-### 4.3 Semgrep (SAST)
+## 4. Présentation technique
 
-*(À compléter : nombre de règles, résultats bruts, analyse de chaque résultat, corrections,
-renvoi vers `docs/evidence/semgrep/`.)*
+```mermaid
+flowchart LR
+    U["Navigateur / proxy local"] -->|HTTP 127.0.0.1:13000| F["Nginx + React SPA"]
+    F -->|proxy /api/| B["FastAPI + Uvicorn :8000"]
+    A["Burp / ZAP / curl / Schemathesis"] -->|HTTP local| F
+    A -->|API directe| B
+    B -->|SQL sur db-net interne| D[("PostgreSQL 16")]
+    B -->|volume uploads| V[("Fichiers UUID")]
+```
 
-### 4.4 Schemathesis
+Le backend assure l'authentification JWT, la validation des entrées, le contrôle des rôles et la
+persistance. Les mots de passe sont hachés en Argon2id. Les jetons de la V1 sont volontairement
+moins bien validés (`LAB-07`) ; la cohérence de l'utilisateur, du rôle et de la révocation reste
+un contrôle de base documenté dans le plan V1.
 
-*(À compléter : endpoints couverts, nombre de cas générés, erreurs détectées, faux positifs,
-renvoi vers `docs/evidence/schemathesis/`.)*
+Les documents sont créés via `multipart/form-data`, avec un fichier PDF/TXT/PNG/JPEG. Le fichier
+est stocké dans le volume `uploads` sous un nom interne UUID ; le chemin interne n'est pas exposé
+par le schéma de réponse. En V1, les contrôles d'accès sur la lecture des métadonnées et les
+opérations d'écriture sont volontairement affaiblis (`LAB-01` et `LAB-02`), tandis que le
+téléchargement reste protégé selon le périmètre documenté.
 
-### 4.5 Matrice ASVS 5.0
+## 5. Méthodologie
 
-*(Synthèse à reporter depuis `docs/ASVS_MATRIX.md` : exigences évaluées, résultats V1 / V2,
-écarts justifiés.)*
+La méthodologie détaillée, reproductible et limitée au laboratoire se trouve dans
+[`docs/AUDIT_METHODOLOGY.md`](AUDIT_METHODOLOGY.md). Elle couvre la reconnaissance, les contrôles
+d'authentification et d'autorisation, les tests manuels et automatisés, l'exploitation contrôlée,
+la collecte des preuves et la qualification des résultats.
 
-## 5. Vulnérabilités confirmées
+Les huit identifiants autorisés sont suivis dans
+[`docs/AUDIT_FINDINGS_REGISTER.md`](AUDIT_FINDINGS_REGISTER.md). Aucune nouvelle constatation ne
+doit être ajoutée sans décision explicite et justification.
 
-> Aucune vulnérabilité n'est confirmée à ce stade : cette section sera remplie après l'audit de la
-> version V1. Utiliser un bloc par vulnérabilité confirmée, en respectant les champs de la
-> section 10.3 du sujet.
+## 6. Modélisation STRIDE et ASVS
 
-### Modèle de fiche — `VULN-XX`
+La modélisation STRIDE détaillée se trouve dans [`docs/THREAT_MODEL.md`](THREAT_MODEL.md). Elle
+couvre les actifs, les flux, les frontières de confiance, les menaces et les contrôles existants.
 
-| Champ | Contenu |
-|---|---|
-| **Identifiant** | `VULN-01` (et scénario associé, ex. `LAB-01`) |
-| **Catégorie OWASP** | Ex. Top 10:2025 A01 – Broken Access Control ; API Top 10:2023 API1 – BOLA ; CWE-639 |
-| **Endpoint ou composant concerné** | Ex. `GET /api/documents/{id}` — couche service backend |
-| **Description** | Comportement observé et cause racine |
-| **Scénario de reproduction** | Étapes numérotées, comptes fictifs utilisés, requête exacte (jetons tronqués) |
-| **Preuve technique** | Requête/réponse, captures assainies, référence dans `docs/evidence/...` |
-| **Impact** | Confidentialité / intégrité / disponibilité ; données concernées |
-| **Gravité** | Critique / Élevée / Moyenne / Faible (justification, ex. vecteur CVSS) |
-| **Correction** | Modification de code / configuration, commit associé |
-| **Résultat après correction** | Statut HTTP et comportement observés sur V2, preuve, test de non-régression |
+La matrice ASVS 5.0 se trouve dans [`docs/ASVS_MATRIX.md`](ASVS_MATRIX.md). Les statuts de
+préparation Phase 3 restent `NOT TESTED` pour les vérifications qui nécessitent une preuve de
+Phase 4 ; les tests unitaires ou validations précédemment documentés sont conservés comme
+références, sans être transformés en preuve d'audit offensif.
 
-## 6. Corrections implémentées et validation avant / après
+## 7. Incohérences documentaires relevées
 
-### 6.1 Matrice de validation (sujet — section 8.1)
+1. `README.md`, `docs/API.md`, `docs/SECURITY_SCENARIOS.md` et certaines sections de
+   `docs/ASVS_MATRIX.md` décrivent encore le socle V0 comme si les vulnérabilités V1 n'étaient pas
+   introduites.
+2. `PROJECT_CONTEXT.md`, `docs/lab/V1_VULNERABILITY_PLAN.md` et
+   `docs/lab/V1_VALIDATION_REPORT.md` décrivent la V1 comme implémentée et validée.
+3. Le rapport de validation cite le commit `07f65cd` comme commit de code validé, alors que la
+   branche actuelle est au commit `6aeec0f` de finalisation documentaire.
+4. Le rapport de validation annonce 8/8 `CONFIRMED`, mais les dossiers `docs/evidence/*` ne
+   contiennent pas encore de preuves formelles, seulement des `.gitkeep`.
 
-| Test | Avant (V1) | Après (V2) |
-|---|---|---|
-| IDOR / BOLA (`LAB-01`) | À compléter | À compléter |
-| Escalade horizontale (`LAB-02`) | À compléter | À compléter |
-| Accès administrateur (`LAB-03`) | À compléter | À compléter |
-| Injection SQL (`LAB-04`) | À compléter | À compléter |
-| XSS stocké (`LAB-05`) | À compléter | À compléter |
-| Configuration CORS (`LAB-06`) | À compléter | À compléter |
-| Validation JWT (`LAB-07`) | À compléter | À compléter |
-| Divulgation d'informations (`LAB-08`) | À compléter | À compléter |
+Ces écarts sont signalés, pas masqués. Les résultats de Phase 4 devront être établis à partir du
+code et de l'environnement réellement utilisés, avec des preuves nouvellement collectées.
 
-### 6.2 Journal des corrections
+## 8. Validation de Phase 3
 
-| Vulnérabilité | Correction | Commit / branche | Tests de non-régression | Statut |
-|---|---|---|---|---|
-| À compléter | | | | |
+- branche documentaire créée : `docs/phase3-audit-report` ;
+- référence V1 vérifiée : `audit/v1-vulnerable`, commit `6aeec0f`, tag `v1.0-vulnerable` ;
+- documentation de référence et code des composants sensibles consultés ;
+- contrat OpenAPI local consulté en lecture seule ;
+- aucun scan Burp/ZAP/Semgrep/Schemathesis exécuté dans cette phase ;
+- aucun fichier de code, configuration Docker ou schéma de base modifié par la Phase 3 ;
+- les modifications locales applicatives préexistantes restent séparées et non commitées.
 
-## 7. Risques résiduels et limites
+## 9. Éléments à compléter en Phase 4
 
-*(À compléter après sécurisation : limites acceptées — ex. HTTP local sans HSTS, JWT en
-`localStorage` ou migration cookies/CSRF, endpoints de documentation exposés, absence de WAF,
-dépendances.)*
+- lancer les outils disponibles uniquement contre les URL locales ;
+- réaliser les étapes GUI de Burp Suite et OWASP ZAP avec l'opérateur humain si nécessaire ;
+- exécuter Semgrep et Schemathesis avec des profils non destructifs ;
+- reproduire manuellement chaque alerte et classer `CONFIRMED`, `POTENTIAL` ou `FALSE POSITIVE` ;
+- déposer des preuves assainies dans `docs/evidence/` ;
+- compléter les statuts ASVS et les fiches de vulnérabilités ;
+- ne pas commencer la correction V2 avant la fin de la Phase 4/5.
 
-## 8. Conclusion
+## 10. Annexes
 
-*(À compléter : bilan global, enseignements, conformité ASVS résiduelle, recommandations.)*
-
-## 9. Annexes
-
-- `docs/evidence/burp/` — preuves des tests manuels ;
-- `docs/evidence/zap/` — rapports ZAP assainis ;
-- `docs/evidence/semgrep/` — rapports Semgrep et analyse des faux positifs ;
-- `docs/evidence/schemathesis/` — rapports Schemathesis ;
-- `docs/evidence/asvs/` — preuves par exigence ASVS ;
-- `docs/SECURITY_SCENARIOS.md` — description des 8 scénarios de laboratoire ;
-- `docs/ASVS_MATRIX.md` — matrice de conformité détaillée.
+- `docs/AUDIT_METHODOLOGY.md` — méthodologie détaillée ;
+- `docs/AUDIT_FINDINGS_REGISTER.md` — registre initial des huit constatations ;
+- `docs/SECURITY_SCENARIOS.md` — scénarios et critères de reproduction ;
+- `docs/lab/V1_VULNERABILITY_PLAN.md` — causes techniques et corrections attendues ;
+- `docs/lab/V1_VALIDATION_REPORT.md` — résultats documentés d'une campagne antérieure ;
+- `docs/evidence/` — preuves à collecter et à assainir.
