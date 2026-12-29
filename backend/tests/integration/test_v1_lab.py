@@ -14,6 +14,7 @@ from tests.integration.helpers import (
     auth_headers,
     create_document,
     create_user_session,
+    update_document,
 )
 
 pytestmark = pytest.mark.v1_lab
@@ -49,3 +50,44 @@ def test_v1_lab01_idor_read(client: TestClient) -> None:
     # Le téléchargement reste protégé (hors périmètre de LAB-01).
     download = client.get(f"/api/documents/{doc_b['id']}/download", headers=auth_headers(token_a))
     assert download.status_code == 403
+
+
+def test_v1_lab02_horizontal_write_and_delete(client: TestClient) -> None:
+    """LAB-02 : user.a modifie puis supprime les documents de user.b."""
+    _, token_a = create_user_session(client, "lab02.a@lab.test", "lab02_a")
+    _, token_b = create_user_session(client, "lab02.b@lab.test", "lab02_b")
+    doc_to_update = create_document(
+        client,
+        token_b,
+        title="Document B à modifier",
+        description="Description initiale de user.b",
+    ).json()
+    doc_to_delete = create_document(
+        client,
+        token_b,
+        title="Document B à supprimer",
+        description="Document fictif destiné au test de suppression croisée",
+    ).json()
+
+    updated = update_document(
+        client,
+        token_a,
+        int(doc_to_update["id"]),
+        data={"title": "Document B altéré par user.a", "description": "Contenu modifié"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["title"] == "Document B altéré par user.a"
+    assert updated.json()["description"] == "Contenu modifié"
+    assert updated.json()["owner_id"] == doc_to_update["owner_id"]
+
+    # user.b constate l'altération de son document.
+    viewed_by_owner = client.get(
+        f"/api/documents/{doc_to_update['id']}", headers=auth_headers(token_b)
+    )
+    assert viewed_by_owner.status_code == 200
+    assert viewed_by_owner.json()["title"] == "Document B altéré par user.a"
+
+    deleted = client.delete(f"/api/documents/{doc_to_delete['id']}", headers=auth_headers(token_a))
+    assert deleted.status_code == 204
+    gone = client.get(f"/api/documents/{doc_to_delete['id']}", headers=auth_headers(token_b))
+    assert gone.status_code == 404

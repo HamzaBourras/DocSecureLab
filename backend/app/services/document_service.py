@@ -14,10 +14,7 @@ from app.models.document import Document
 from app.models.user import Role, User
 from app.schemas.document import DocumentCreateData, DocumentUpdateData
 from app.services.errors import NotFoundError, ServiceError
-from app.services.permissions import (
-    ensure_document_ownership,
-    ensure_document_read_access,
-)
+from app.services.permissions import ensure_document_read_access
 from app.services.storage import (
     StoredFile,
     remove_stored_file,
@@ -149,7 +146,7 @@ async def update_document(
     document = db.get(Document, document_id)
     if document is None:
         raise NotFoundError("Document introuvable.")
-    ensure_document_ownership(user, document)
+    # V1 LAB-02 : contrôle de propriété volontairement retiré (escalade horizontale).
 
     fields: dict[str, str] = {}
     if title is not None:
@@ -207,7 +204,7 @@ def delete_document(
     document = db.get(Document, document_id)
     if document is None:
         raise NotFoundError("Document introuvable.")
-    ensure_document_ownership(user, document)
+    # V1 LAB-02 : contrôle de propriété volontairement retiré (escalade horizontale).
     file_path = document.file_path
     db.delete(document)
     db.commit()

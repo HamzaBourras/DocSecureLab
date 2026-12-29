@@ -64,33 +64,41 @@ def test_create_list_read_and_internal_storage(client: TestClient) -> None:
 
 
 def test_ownership_and_admin_read_only_rules(client: TestClient) -> None:
+    """Comportement V1 : LAB-01/LAB-02 autorisent l'accès croisé, le reste est conservé."""
     _, token_a = create_user_session(client, "owner.a@lab.test", "owner_a")
     _, token_b = create_user_session(client, "owner.b@lab.test", "owner_b")
     create_user_session(client, "admin@lab.test", "admin_user")
     promote_to_admin("admin@lab.test")
     token_admin = token_for(client, "admin@lab.test")
 
-    created_a = create_document(client, token_a, title="Document A")
-    assert created_a.status_code == 201
-    doc_a = created_a.json()
+    doc_a = create_document(client, token_a, title="Document A").json()
     doc_a_id = int(doc_a["id"])
+    doc_a_delete = create_document(client, token_a, title="Document A à supprimer").json()
+    doc_a_delete_id = int(doc_a_delete["id"])
+    doc_a_admin_delete = create_document(client, token_a, title="Document A admin").json()
+    doc_a_admin_delete_id = int(doc_a_admin_delete["id"])
 
     # V1 LAB-01 : B peut lire les métadonnées du document de A (IDOR/BOLA intentionnel).
     assert (
         client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_b)).status_code == 200
     )
-    # B ne peut (encore) ni modifier, ni supprimer, ni télécharger le document de A.
-    assert update_document(client, token_b, doc_a_id, data={"title": "Piraté"}).status_code == 403
+    # V1 LAB-02 : B peut modifier et supprimer les documents de A (escalade horizontale).
+    hijacked = update_document(client, token_b, doc_a_id, data={"title": "Piraté par B"})
+    assert hijacked.status_code == 200
+    assert hijacked.json()["title"] == "Piraté par B"
     assert (
-        client.delete(f"/api/documents/{doc_a_id}", headers=auth_headers(token_b)).status_code
-        == 403
+        client.delete(
+            f"/api/documents/{doc_a_delete_id}", headers=auth_headers(token_b)
+        ).status_code
+        == 204
     )
+    # Le téléchargement reste protégé (hors périmètre de LAB-01/LAB-02).
     assert (
         client.get(f"/api/documents/{doc_a_id}/download", headers=auth_headers(token_b)).status_code
         == 403
     )
 
-    # ADMIN peut lire et télécharger, mais pas modifier ni supprimer le document d'autrui.
+    # ADMIN peut lire et télécharger ; en V1 il peut aussi modifier/supprimer (LAB-02).
     assert (
         client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_admin)).status_code
         == 200
@@ -103,21 +111,24 @@ def test_ownership_and_admin_read_only_rules(client: TestClient) -> None:
     )
     assert (
         update_document(client, token_admin, doc_a_id, data={"title": "Admin edit"}).status_code
-        == 403
+        == 200
     )
     assert (
-        client.delete(f"/api/documents/{doc_a_id}", headers=auth_headers(token_admin)).status_code
-        == 403
+        client.delete(
+            f"/api/documents/{doc_a_admin_delete_id}", headers=auth_headers(token_admin)
+        ).status_code
+        == 204
     )
 
     after_attempts = client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_a))
     assert after_attempts.status_code == 200
-    assert after_attempts.json()["title"] == "Document A"
+    assert after_attempts.json()["title"] == "Admin edit"
 
     # La liste ADMIN inclut tous les documents.
     admin_list = client.get("/api/documents", headers=auth_headers(token_admin))
     assert admin_list.status_code == 200
-    assert [item["id"] for item in admin_list.json()] == [doc_a_id]
+    assert doc_a_id in [item["id"] for item in admin_list.json()]
+    assert doc_a_delete_id not in [item["id"] for item in admin_list.json()]
 
     # ADMIN peut gérer ses propres documents.
     admin_doc = create_document(client, token_admin, title="Document admin")
@@ -215,7 +226,7 @@ def test_update_metadata_and_replace_file(client: TestClient) -> None:
 def test_delete_removes_database_row_and_file(client: TestClient) -> None:
     settings = get_settings()
     _, token_a = create_user_session(client, "delete.a@lab.test", "delete_a")
-    _, token_b = create_user_session(client, "delete.b@lab.test", "delete_b")
+    create_user_session(client, "delete.b@lab.test", "delete_b")
     created = create_document(client, token_a, title="À supprimer")
     assert created.status_code == 201
     document_id = int(created.json()["id"])
@@ -223,12 +234,8 @@ def test_delete_removes_database_row_and_file(client: TestClient) -> None:
     assert len(stored_files) == 1
     stored_file = stored_files[0]
 
-    assert (
-        client.delete(f"/api/documents/{document_id}", headers=auth_headers(token_b)).status_code
-        == 403
-    )
-    assert stored_file.exists()
-
+    # V1 LAB-02 : la suppression par user.b est couverte par test_v1_lab02 ; ici on vérifie
+    # la suppression légitime par le propriétaire.
     deleted = client.delete(f"/api/documents/{document_id}", headers=auth_headers(token_a))
     assert deleted.status_code == 204
     assert not stored_file.exists()
