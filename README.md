@@ -229,9 +229,10 @@ justifiées et documentées sont admises).
 **État réel à ce jour** : Semgrep a été exécuté localement sur le squelette initial (0 résultat,
 5 règles locales + `p/python`) et Schemathesis sur `/health` (succès) ; ces scans n'ont pas été
 réexécutés sur le code de la phase 2. Aucun scan ZAP ni Burp n'a encore été réalisé sur
-l'application. Le workflow `Integration CI` a été corrigé localement (configuration CI isolée,
-smoke Compose, préservation des volumes) et validé par `docker compose config` et les mêmes étapes
-en local ; il n'a pas encore été poussé ni revérifié sur GitHub après correction.
+l'application. Le workflow `Integration CI` (configuration CI isolée, smoke Compose, préservation des volumes) a
+été poussé et exécuté avec succès sur GitHub Actions lors du dernier passage sur `develop`. Le
+`Frontend CI` a échoué sur le mock de téléchargement (incompatibilité Node 22/jsdom/Undici) ; la
+correction est prête localement et attend son push puis sa réexécution.
 
 ---
 
@@ -285,12 +286,13 @@ en local ; il n'a pas encore été poussé ni revérifié sur GitHub après corr
 ## 8. Git, branches et intégration continue
 
 - `main` : branche stable.
-- `develop` : branche d'intégration (dernier commit poussé `5cb2d8d` avant les travaux de phase 2).
+- `develop` : branche d'intégration (dernier commit poussé `1217f6f` : phase 2 P2.1–P2.7).
 - Branches de travail : `feat/*`, `test/*`, `fix/*`.
 - Étiquettes prévues : `v1.0.0-audit-vulnerable` (version vulnérable auditée), puis
   `v2.0.0-secure` (version corrigée).
-- Dépôt distant `origin` configuré ; les modifications de phase 2 sont pour l'instant **locales et
-  non commitées/non poussées**.
+- Dépôt distant `origin` configuré (`HamzaBourras/DocSecureLab`) ; la phase 2 est poussée sur
+  `develop`. La correction locale du `Frontend CI` reste non commitée/non poussée en attente
+  d'autorisation explicite.
 
 Côté GitHub : protéger `main` et `develop` (PR obligatoire, checks requis `backend`, `frontend`,
 `integration`), et définir la variable Actions `SEMGREP_ENFORCE=false` en phase audit (puis `true`
@@ -303,7 +305,7 @@ Workflows préparés :
 |---|---|---|
 | `backend-ci.yml` | PR, push `main`/`develop`/`feat/**`/`test/**`/`fix/**`, manuel | Ruff, mypy, pytest unitaire, Semgrep + SARIF, build image |
 | `frontend-ci.yml` | idem | `npm ci`, typecheck, lint, Vitest, build |
-| `integration-ci.yml` | idem | PostgreSQL 16, migration Alembic, seed, smoke API/OpenAPI, tests d'intégration, smoke Docker Compose (corrigé localement en phase 2) |
+| `integration-ci.yml` | idem | PostgreSQL 16, migration Alembic, seed, smoke API/OpenAPI, tests d'intégration, smoke Docker Compose |
 | `schemathesis-ci.yml` | `workflow_dispatch` uniquement | API + Schemathesis sur OpenAPI, rapport JUnit |
 
 ---
@@ -334,7 +336,7 @@ Workflows préparés :
 | P2.1–P2.4 | Modèles/migration `0002`, auth JWT/Argon2id, permissions/rôles/admin, documents + stockage fichiers | Terminé et vérifié (44 tests backend, Ruff, mypy, smoke local) |
 | P2.5 | Frontend complet (auth, documents, profil, administration, 404, responsive) | Terminé et vérifié (16 tests Vitest, typecheck, lint, build) |
 | P2.6 | Seed fictif idempotent | Terminé et vérifié (idempotence, connexion, refus placeholders) |
-| P2.7 | Tests, validation migration/seed/Docker, documentation, CI | Terminé localement (CI non poussée) |
+| P2.7 | Tests, validation migration/seed/Docker, documentation, CI | Implémenté et poussé ; validation locale complète ; `Backend CI` et `Integration CI` verts, `Frontend CI` en attente de réexécution après correction locale |
 | Phase 2bis | Introduction des 8 vulnérabilités intentionnelles V1 et audit | **À venir** |
 | Phase 3 | Audit offensif (Burp, ZAP, Semgrep, Schemathesis, ASVS) | **À venir** |
 | Phase 4 | Sécurisation et validation avant/après | **À venir** |
@@ -350,8 +352,9 @@ Workflows préparés :
   pour le scénario `LAB-05` XSS stocké ; ce choix sera corrigé et documenté en phase sécurisée.
 - **Endpoints `/actuator/*`** : équivalents de laboratoire prévus uniquement en version vulnérable
   (`LAB-08`), avec des **données fictives uniquement**, jamais de secrets réels.
-- **CI** : le workflow `Integration CI` corrigé localement n'a pas été poussé ; les workflows n'ont
-  pas été revérifiés sur GitHub après les modifications de phase 2.
+- **CI** : dernier passage GitHub Actions sur `develop` : `Backend CI` et `Integration CI` réussis,
+  `Frontend CI` en échec sur le mock de téléchargement (Node 22/jsdom/Undici). La correction locale
+  n'a pas encore été poussée ni revérifiée sur GitHub (autorisation explicite requise).
 - **Vulnérabilités intentionnelles** : `LAB-01` à `LAB-08` ne sont pas encore implémentées ; le code
   actuel contient le socle sécurisé de la phase 2.
 - **Documents legacy migrés** : la migration `0002` conserve les contenus texte dans `description`

@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  fileResponse,
   installFetchMock,
   jsonResponse,
   makeDocument,
@@ -11,6 +12,25 @@ import {
   requestHeader,
 } from '../test/mockApi'
 import { renderApp } from '../test/renderApp'
+
+const originalCreateObjectURL = Object.getOwnPropertyDescriptor(URL, 'createObjectURL')
+const originalRevokeObjectURL = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL')
+
+function restoreUrlMethod(
+  name: 'createObjectURL' | 'revokeObjectURL',
+  descriptor: PropertyDescriptor | undefined,
+): void {
+  if (descriptor) {
+    Object.defineProperty(URL, name, descriptor)
+  } else {
+    Reflect.deleteProperty(URL, name)
+  }
+}
+
+afterEach(() => {
+  restoreUrlMethod('createObjectURL', originalCreateObjectURL)
+  restoreUrlMethod('revokeObjectURL', originalRevokeObjectURL)
+})
 
 function getFormData(fetchMock: ReturnType<typeof installFetchMock>, method: string): FormData {
   const call = fetchMock.mock.calls.find(
@@ -169,12 +189,9 @@ describe('Documents', () => {
         method: 'GET',
         path: '/api/documents/10/download',
         handler: () =>
-          new Response(new Blob(['Contenu telechargeable']), {
-            status: 200,
-            headers: {
-              'Content-Type': 'text/plain',
-              'Content-Disposition': 'attachment; filename="contrat.txt"',
-            },
+          fileResponse('Contenu telechargeable', {
+            'Content-Type': 'text/plain',
+            'Content-Disposition': 'attachment; filename="contrat.txt"',
           }),
       },
       {

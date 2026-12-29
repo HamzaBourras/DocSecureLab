@@ -24,6 +24,13 @@ export function noContentResponse(): Response {
   return new Response(null, { status: 204 })
 }
 
+export function fileResponse(
+  content: string | ArrayBuffer,
+  headers: Record<string, string>,
+): Response {
+  return new Response(content, { status: 200, headers })
+}
+
 export function installFetchMock(routes: MockRoute[]): Mock {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const rawUrl =

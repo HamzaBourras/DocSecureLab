@@ -32,7 +32,8 @@ et des protections, pas à produire une interface complexe.
 **Initialisation I.1–I.6 terminée** : dépôt Git, squelette FastAPI/React/PostgreSQL, Docker Compose,
 CI, outillage sécurité et documentation de cadrage.
 
-**Phase 2 terminée (socle sécurisé fonctionnel) :**
+**Phase 2 implémentée (socle sécurisé fonctionnel) — validation locale complète, CI Frontend
+GitHub en attente de réexécution après push de la correction :**
 
 - **P2.1** : modèles `User` (`username` unique remplace `full_name`) et `Document` (`description`
   + métadonnées `filename`, `content_type`, `file_size`, `file_path`), migration Alembic `0002`
@@ -54,7 +55,9 @@ CI, outillage sécurité et documentation de cadrage.
   refus des mots de passe absents/placeholders/trop courts).
 - **P2.7** : tests unitaires et d'intégration (44 tests backend au total), validation migration et
   seed sur base isolée, validation Docker Compose locale, smoke test API/frontend, mise à jour de
-  la documentation et correction locale du workflow `Integration CI`.
+  la documentation et workflows `Backend CI` / `Integration CI` exécutés avec succès sur GitHub
+  Actions ; le `Frontend CI` a échoué sur le mock de téléchargement sous Node 22, corrigé
+  localement en attente de push et de réexécution.
 
 **Explicitement exclu de cette phase (à venir) :**
 
@@ -89,7 +92,7 @@ résultats non encore obtenus sont marqués « à compléter ».
 | Jeton côté frontend | Stocké dans `localStorage` et envoyé via `Authorization: Bearer` pour le laboratoire ; documenté comme non protégé contre le XSS ; alternative cookies `HttpOnly`/`Secure`/`SameSite` + CSRF à évaluer en phase de sécurisation |
 | Ports hôtes | `127.0.0.1:18000` (API) et `127.0.0.1:13000` (frontend) ; ports internes 8000 et 80 |
 | Données | Strictement fictives ; aucun secret réel dans le dépôt, les rapports ou les preuves |
-| CI | Workflows préparés localement ; aucun dépôt GitHub distant configuré à ce jour ; ne jamais prétendre que la CI GitHub a tourné |
+| CI | Dépôt GitHub distant configuré (`origin`) ; workflows GitHub Actions déclenchés sur `main`, `develop`, `feat/**`, `test/**`, `fix/**` et `workflow_dispatch`. Dernière exécution sur `develop` : `Backend CI` et `Integration CI` réussis, `Frontend CI` en échec (mock de téléchargement incompatible Node 22/jsdom), corrigé localement en attente de push et de réexécution. Ne jamais prétendre qu'un workflow a réussi sans vérifier son exécution réelle |
 
 ## 5. Stratégie de laboratoire : V1 vulnérable puis V2 sécurisée
 
@@ -161,7 +164,8 @@ ultérieure ; le détail des exigences est dans `docs/SECURITY_SCENARIOS.md` et
 - Branches : `feat/*`, `test/*`, `fix/*`.
 - Commits de la phase d'initialisation sur `develop` (le commit initial I.1 est sur `main`).
 - Aucun secret, `.env`, base locale, clé ou jeton dans l'historique.
-- Remote GitHub et protections de branches : à configurer (procédure dans le README).
+- Remote GitHub configuré (`origin` = `HamzaBourras/DocSecureLab`) ; branches `main` et `develop`
+  poussées. Les protections de branches restent à vérifier/configurer selon la procédure du README.
 
 ## 8. Risques et limites connues à ce stade
 
@@ -171,9 +175,11 @@ ultérieure ; le détail des exigences est dans `docs/SECURITY_SCENARIOS.md` et
 3. Les tests offensifs (Burp, ZAP, Semgrep sur code phase 2, Schemathesis complet) ne sont pas
    encore exécutés ; la matrice ASVS ne documente que les contrôles vérifiés par les tests de la
    phase 2.
-4. Le workflow `Integration CI` corrigé localement n'a pas été poussé ni revérifié sur GitHub ; les
-   validations de phase 2 sont locales (base PostgreSQL isolée, tests, migration, seed, Docker
-   Compose).
+4. La CI GitHub s'exécute sur le dépôt distant : dernier passage sur `develop` avec `Backend CI`
+   et `Integration CI` réussis et `Frontend CI` en échec. La correction locale du test frontend
+   (compatibilité du mock `Response`/`Blob` entre jsdom et Undici sous Node 22) n'a pas encore été
+   poussée ni revérifiée sur GitHub ; toutes les validations locales de phase 2 sont en revanche
+   passées (base PostgreSQL isolée, tests, migration, seed, Docker Compose).
 5. HSTS, JWT en `localStorage`, `style-src 'unsafe-inline'` côté Nginx et CSP V1 à venir : limites
    documentées à traiter ou justifier en phase de sécurisation.
 6. Aucun mécanisme de rotation des secrets n'est en place pour le laboratoire local.
