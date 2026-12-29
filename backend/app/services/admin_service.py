@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.models.document import Document
 from app.models.user import Role, User
 from app.schemas.admin import AdminStats
-from app.services.errors import BadRequestError, NotFoundError
+from app.services.errors import NotFoundError
 
 
 def list_users(db: Session) -> list[User]:
@@ -24,10 +24,9 @@ def _get_target_user(db: Session, user_id: int) -> User:
 
 
 def update_user_role(db: Session, actor: User, target_id: int, role: Role) -> User:
-    """Change le rôle d'un autre utilisateur ; un ADMIN ne peut pas modifier le sien."""
+    """Change le rôle d'un utilisateur (V1 LAB-03 : auto-modification autorisée)."""
+    del actor  # V1 LAB-03 : aucun contrôle de l'acteur.
     target = _get_target_user(db, target_id)
-    if target.id == actor.id:
-        raise BadRequestError("Vous ne pouvez pas modifier votre propre rôle.")
     target.role = role
     db.commit()
     db.refresh(target)
@@ -40,10 +39,9 @@ def update_user_activation(
     target_id: int,
     is_active: bool,
 ) -> User:
-    """Active/désactive un autre compte ; un ADMIN ne peut pas se désactiver lui-même."""
+    """Active/désactive un compte (V1 LAB-03 : auto-désactivation autorisée)."""
+    del actor  # V1 LAB-03 : aucun contrôle de l'acteur.
     target = _get_target_user(db, target_id)
-    if target.id == actor.id and not is_active:
-        raise BadRequestError("Vous ne pouvez pas désactiver votre propre compte.")
     target.is_active = is_active
     db.commit()
     db.refresh(target)

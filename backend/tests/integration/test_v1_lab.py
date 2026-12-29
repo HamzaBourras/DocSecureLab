@@ -14,6 +14,8 @@ from tests.integration.helpers import (
     auth_headers,
     create_document,
     create_user_session,
+    login,
+    token_for,
     update_document,
 )
 
@@ -91,3 +93,55 @@ def test_v1_lab02_horizontal_write_and_delete(client: TestClient) -> None:
     assert deleted.status_code == 204
     gone = client.get(f"/api/documents/{doc_to_delete['id']}", headers=auth_headers(token_b))
     assert gone.status_code == 404
+
+
+def test_v1_lab03_vertical_privilege_escalation(client: TestClient) -> None:
+    """LAB-03 : un USER accède aux routes admin et s'auto-promeut ADMIN."""
+    user_a, token_a = create_user_session(client, "lab03.a@lab.test", "lab03_a")
+    user_b, token_b = create_user_session(client, "lab03.b@lab.test", "lab03_b")
+    user_a_id = int(user_a["id"])
+    user_b_id = int(user_b["id"])
+
+    # Accès aux données d'administration avec un jeton USER.
+    users = client.get("/api/admin/users", headers=auth_headers(token_a))
+    assert users.status_code == 200
+    assert {item["email"] for item in users.json()} >= {"lab03.a@lab.test", "lab03.b@lab.test"}
+    stats = client.get("/api/admin/stats", headers=auth_headers(token_a))
+    assert stats.status_code == 200
+    assert stats.json()["total_users"] >= 2
+
+    # Auto-promotion USER -> ADMIN.
+    promoted = client.patch(
+        f"/api/admin/users/{user_a_id}/role",
+        headers=auth_headers(token_a),
+        json={"role": "ADMIN"},
+    )
+    assert promoted.status_code == 200
+    assert promoted.json()["role"] == "ADMIN"
+
+    # L'ancien jeton (rôle USER) est refusé par la cohérence de rôle conservée.
+    assert client.get("/api/auth/me", headers=auth_headers(token_a)).status_code == 401
+    new_token_a = token_for(client, "lab03.a@lab.test")
+    me = client.get("/api/auth/me", headers=auth_headers(new_token_a))
+    assert me.status_code == 200
+    assert me.json()["role"] == "ADMIN"
+
+    # Désactivation du compte d'un autre utilisateur par l'ancien USER devenu ADMIN.
+    deactivated = client.patch(
+        f"/api/admin/users/{user_b_id}/activation",
+        headers=auth_headers(new_token_a),
+        json={"is_active": False},
+    )
+    assert deactivated.status_code == 200
+    assert deactivated.json()["is_active"] is False
+    assert client.get("/api/auth/me", headers=auth_headers(token_b)).status_code == 401
+    assert login(client, "lab03.b@lab.test").status_code == 401
+
+    # Auto-désactivation autorisée (garde-fou retiré).
+    self_deactivate = client.patch(
+        f"/api/admin/users/{user_a_id}/activation",
+        headers=auth_headers(new_token_a),
+        json={"is_active": False},
+    )
+    assert self_deactivate.status_code == 200
+    assert self_deactivate.json()["is_active"] is False
