@@ -309,6 +309,7 @@ def test_upload_validation_rules(client: TestClient) -> None:
 
 
 def test_search_is_parameterized_and_scoped(client: TestClient) -> None:
+    """V1 LAB-04 : la recherche normale reste filtrée mais l'injection SQL expose tout."""
     _, token_a = create_user_session(client, "search.a@lab.test", "search_a")
     _, token_b = create_user_session(client, "search.b@lab.test", "search_b")
     create_user_session(client, "search.admin@lab.test", "search_admin")
@@ -343,21 +344,23 @@ def test_search_is_parameterized_and_scoped(client: TestClient) -> None:
     assert result_admin.status_code == 200
     assert {item["title"] for item in result_admin.json()} == {"Contrat alpha", "Contrat beta"}
 
+    # V1 LAB-04 : la charge neutralise la portée et retourne les documents d'autres comptes.
     injection = client.get(
         "/api/documents/search",
         params={"q": "' OR '1'='1"},
         headers=auth_headers(token_a),
     )
     assert injection.status_code == 200
-    assert injection.json() == []
+    assert {item["title"] for item in injection.json()} >= {"Contrat alpha", "Contrat beta"}
 
+    # V1 LAB-04 : le joker SQL brut ``%`` n'est plus échappé et expose aussi d'autres comptes.
     wildcard = client.get(
         "/api/documents/search",
         params={"q": "%"},
         headers=auth_headers(token_a),
     )
     assert wildcard.status_code == 200
-    assert wildcard.json() == []
+    assert "Contrat beta" in {item["title"] for item in wildcard.json()}
 
     blank = client.get(
         "/api/documents/search",

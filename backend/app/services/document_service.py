@@ -6,7 +6,7 @@ import logging
 
 from fastapi import UploadFile
 from pydantic import ValidationError
-from sqlalchemy import or_, select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -54,25 +54,25 @@ def search_documents(
     limit: int = 100,
     offset: int = 0,
 ) -> list[Document]:
-    """Recherche paramétrée dans titre/description, filtrée par propriétaire."""
+    """V1 LAB-04 : recherche SQL concaténée (injection SQL intentionnelle).
+
+    Le terme est interpolé directement dans la requête ; la portée ``owner_id`` n'est pas
+    protégée par des parenthèses et peut être neutralisée par ``' OR '1'='1``.
+    """
     term = query.strip()
     if not term:
         raise ServiceError("Le terme de recherche ne peut pas être vide.", status_code=422)
-    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    pattern = f"%{escaped}%"
-    statement = (
-        select(Document)
-        .where(
-            or_(
-                Document.title.ilike(pattern, escape="\\"),
-                Document.description.ilike(pattern, escape="\\"),
-            )
+    if user.role == Role.ADMIN:
+        where_clause = f"(title ILIKE '%{term}%' OR description ILIKE '%{term}%')"
+    else:
+        where_clause = (
+            f"owner_id = {user.id} AND title ILIKE '%{term}%' OR description ILIKE '%{term}%'"
         )
-        .order_by(Document.created_at.desc(), Document.id.desc())
+    sql = (
+        f"SELECT * FROM documents WHERE {where_clause} "
+        f"ORDER BY created_at DESC, id DESC LIMIT {int(limit)} OFFSET {int(offset)}"
     )
-    if user.role != Role.ADMIN:
-        statement = statement.where(Document.owner_id == user.id)
-    statement = statement.limit(limit).offset(offset)
+    statement = select(Document).from_statement(text(sql))
     return list(db.scalars(statement))
 
 

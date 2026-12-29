@@ -145,3 +145,46 @@ def test_v1_lab03_vertical_privilege_escalation(client: TestClient) -> None:
     )
     assert self_deactivate.status_code == 200
     assert self_deactivate.json()["is_active"] is False
+
+
+def test_v1_lab04_sql_injection_search(client: TestClient) -> None:
+    """LAB-04 : la concaténation SQL dans /search expose les documents d'autres comptes."""
+    user_a, token_a = create_user_session(client, "lab04.a@lab.test", "lab04_a")
+    _, token_b = create_user_session(client, "lab04.b@lab.test", "lab04_b")
+    assert (
+        create_document(
+            client, token_a, title="Contrat lab04 alpha", description="Document de user.a"
+        ).status_code
+        == 201
+    )
+    assert (
+        create_document(
+            client,
+            token_b,
+            title="Rapport secret lab04",
+            description="Document confidentiel de user.b",
+        ).status_code
+        == 201
+    )
+
+    legitimate = client.get(
+        "/api/documents/search",
+        params={"q": "Contrat lab04"},
+        headers=auth_headers(token_a),
+    )
+    assert legitimate.status_code == 200
+    legit_titles = [item["title"] for item in legitimate.json()]
+    assert "Contrat lab04 alpha" in legit_titles
+    assert "Rapport secret lab04" not in legit_titles
+
+    injected = client.get(
+        "/api/documents/search",
+        params={"q": "' OR '1'='1"},
+        headers=auth_headers(token_a),
+    )
+    assert injected.status_code == 200
+    payload = injected.json()
+    assert any(
+        item["owner_id"] != user_a["id"] and item["title"] == "Rapport secret lab04"
+        for item in payload
+    ), payload
