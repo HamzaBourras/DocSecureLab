@@ -11,6 +11,7 @@ ils ne constituent pas des preuves.
 | `semgrep/` | Rapports Semgrep SARIF/JSON et synthèse des faux positifs. |
 | `schemathesis/` | Rapports JUnit/HTML et synthèse des erreurs détectées. |
 | `asvs/` | Éléments de preuve associés aux exigences ASVS 5.0. |
+| `api/` | Vérifications API directes locales, avec réponses expurgées et sans prétention d'utilisation d'un outil proxy. |
 
 ## Règles de conservation
 
@@ -22,6 +23,6 @@ ils ne constituent pas des preuves.
 - ne pas qualifier une vulnérabilité sur la seule base d'une alerte automatique ;
 - utiliser une convention telle que `LAB-XX_<outil>_<description>_<date>.<ext>`.
 
-**État Phase 3 :** aucune preuve formelle de campagne Phase 4 n'est encore déposée. Le rapport de
-validation V1 est une référence documentaire distincte et doit être vérifié indépendamment lors de
-la prochaine phase.
+**État Phase 4 :** les preuves API assainies et les notes de disponibilité des outils sont déposées.
+Les rapports Burp/ZAP/Semgrep/Schemathesis complets ne sont pas déclarés lorsque l'outil n'a pas
+produit de résultat. Le rapport de validation V1 reste une référence documentaire distincte.

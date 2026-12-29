@@ -1,0 +1,9 @@
+LAB-04 — Injection SQL dans la recherche
+Source : vérification API directe locale, aucune écriture en base.
+
+Résultats observés avec user.a :
+- GET /api/documents/search?q=Contrat : HTTP 200, 1 résultat légitime.
+- GET /api/documents/search?q=' OR '1'='1 : HTTP 200, 8 résultats.
+- La réponse injectée contient des documents dont owner_id est différent de user.a.
+
+Conclusion Phase 4 : CONFIRMED.

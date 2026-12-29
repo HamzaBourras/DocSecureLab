@@ -1,9 +1,8 @@
 # Rapport technique et méthodologie d'audit — DocSecure Lab
 
-> **État : Phase 3 — préparation documentaire.** Aucun scan complet ni aucune campagne d'audit
-> Phase 4 n'est exécuté par ce document. Un outil ou une observation ne deviendra une preuve et
-> une vulnérabilité confirmée qu'après reproduction contrôlée, conservation d'une preuve assainie
-> et analyse manuelle.
+> **État : Phase 4 — campagne locale en cours.** Les résultats ci-dessous correspondent à des
+> vérifications reproduites sur la V1 locale et à des preuves assainies. La correction V2 et la
+> Phase 5 ne sont pas commencées.
 
 ## 1. Informations générales
 
@@ -17,7 +16,7 @@
 | Environnement | Local uniquement — `http://127.0.0.1:13000` (frontend), `http://127.0.0.1:18000` (API) |
 | Référentiels | OWASP Top 10:2025, OWASP API Security Top 10:2023, OWASP WSTG, OWASP ASVS 5.0 |
 | Données | Comptes et documents fictifs définis localement par `.env` |
-| Membres du groupe | À compléter par l'équipe |
+| Membres du groupe | Asaad FETHALLAH & Hamza BOURRAS |
 
 ## 2. Synthèse de Phase 3
 
@@ -128,17 +127,72 @@ code et de l'environnement réellement utilisés, avec des preuves nouvellement 
 - aucun fichier de code, configuration Docker ou schéma de base modifié par la Phase 3 ;
 - les modifications locales applicatives préexistantes restent séparées et non commitées.
 
-## 9. Éléments à compléter en Phase 4
+## 9. Résultats de la campagne Phase 4
+
+### 9.1 Référence et état de l'environnement
+
+- branche documentaire auditée : `docs/phase3-audit-report` ;
+- référence de code V1 : commit `6aeec0f1397ab270820e717853ddda9ddae90085`, tag
+  `v1.0-vulnerable` ;
+- services Docker : backend, base PostgreSQL et frontend opérationnels et sains ;
+- contrôles de base : `GET /health` et la page frontend renvoient `200` ; les trois comptes fictifs
+  peuvent se connecter ;
+- données : 7 documents proviennent du seed V1 et un document `TestDoc` préexistant a été conservé.
+
+Le fichier `.env` réel n'a pas été copié dans les preuves et aucune valeur de secret n'a été
+enregistrée. Les modifications locales préexistantes de `.env.example` et `backend/Dockerfile`
+restent hors du commit de code V1 et n'ont pas été modifiées pendant cette campagne.
+
+### 9.2 Synthèse des scénarios
+
+| Scénario | Résultat Phase 4 | Observation principale | Preuve |
+|---|---|---|---|
+| LAB-01 | `CONFIRMED` | Lecture des métadonnées d'un document d'autrui ; téléchargement resté `403` | `docs/evidence/api/LAB-01_metadata_vs_download.txt` |
+| LAB-02 | `CONFIRMED` | Modification et suppression inter-utilisateurs autorisées | `docs/evidence/api/LAB-02_cross_owner_write_delete.txt` |
+| LAB-03 | `CONFIRMED` | USER accède aux routes admin, s'auto-élève et désactive un compte | `docs/evidence/api/LAB-03_vertical_privilege_escalation.txt` |
+| LAB-04 | `CONFIRMED` | La recherche injectée retourne les documents d'autres propriétaires | `docs/evidence/api/LAB-04_sql_injection.txt` |
+| LAB-05 | `POTENTIAL` | HTML stocké et restitué brut par l'API ; exécution navigateur non démontrée | `docs/evidence/api/LAB-05_stored_xss_api.txt` |
+| LAB-06 | `CONFIRMED` | `Access-Control-Allow-Origin: *` et méthodes sensibles autorisées en préflight | `docs/evidence/api/LAB-06_cors_headers.txt` |
+| LAB-07 | `CONFIRMED` | Signature altérée et jeton `alg:none` acceptés | `docs/evidence/api/LAB-07_jwt_validation.txt` |
+| LAB-08 | `CONFIRMED` | Actuator anonyme et traceback exposé sur erreur contrôlée | `docs/evidence/api/LAB-08_information_disclosure.txt` |
+
+Les détails, les limites et les responsables sont tenus dans
+[`docs/AUDIT_FINDINGS_REGISTER.md`](AUDIT_FINDINGS_REGISTER.md).
+
+### 9.3 Outils demandés et disponibilité
+
+| Outil | Résultat | Preuve / limite |
+|---|---|---|
+| Burp Suite Community | `NOT TESTED` | Installation détectée, mais aucune fenêtre exploitable ; `docs/evidence/burp/burp_phase4_not_tested.txt` |
+| OWASP ZAP | `NOT TESTED` | Image Docker indisponible avant interruption du téléchargement ; `docs/evidence/zap/zap_phase4_not_tested.txt` |
+| Semgrep | `NOT TESTED` | Commande Docker tentée, image indisponible avant résultat ; `docs/evidence/semgrep/semgrep_phase4_not_tested.txt` |
+| Schemathesis | `NOT TESTED` | Binaire absent de l'environnement local ; `docs/evidence/schemathesis/schemathesis_phase4_not_tested.txt` |
+| API directe locale | Exécutée | Preuves assainies dans `docs/evidence/api/` |
+
+Aucune conclusion n'est déduite d'un outil marqué `NOT TESTED`. Les confirmations du registre
+reposent sur les reproductions API manuelles et la revue du comportement observé.
+
+### 9.4 Mise à jour ASVS
+
+La matrice [`docs/ASVS_MATRIX.md`](ASVS_MATRIX.md) conserve les vérifications non couvertes et
+relie les preuves Phase 4 aux exigences démontrées en échec. Les écarts directement établis sont
+notamment : CORS (`3.4.2`), contrôle de fonction et d'objet (`8.2.1`, `8.2.2`), signature et
+algorithme JWT (`9.1.1`, `9.1.2`), audience (`9.2.3`) et absence de traceback (`16.5.1`). Aucun
+statut `PASS` global n'est déclaré pour la V1.
+
+## 10. Éléments à compléter avant la fin de la Phase 4
 
 - lancer les outils disponibles uniquement contre les URL locales ;
 - réaliser les étapes GUI de Burp Suite et OWASP ZAP avec l'opérateur humain si nécessaire ;
 - exécuter Semgrep et Schemathesis avec des profils non destructifs ;
 - reproduire manuellement chaque alerte et classer `CONFIRMED`, `POTENTIAL` ou `FALSE POSITIVE` ;
 - déposer des preuves assainies dans `docs/evidence/` ;
-- compléter les statuts ASVS et les fiches de vulnérabilités ;
+- compléter l'observation navigateur de LAB-05 et les éventuelles preuves GUI si les outils sont
+  rendus disponibles ;
+- compléter les fiches de vulnérabilités et les statuts ASVS restant non testés ;
 - ne pas commencer la correction V2 avant la fin de la Phase 4/5.
 
-## 10. Annexes
+## 11. Annexes
 
 - `docs/AUDIT_METHODOLOGY.md` — méthodologie détaillée ;
 - `docs/AUDIT_FINDINGS_REGISTER.md` — registre initial des huit constatations ;

@@ -1,0 +1,10 @@
+Phase 4 — Burp Suite
+
+Cible autorisée : instance locale DocSecure Lab uniquement.
+
+Résultat : NOT TESTED.
+
+Burp Suite est installé sur le poste, mais son lancement n'a pas fourni de fenêtre exploitable
+par l'automatisation disponible. Aucune requête, aucun proxy, aucun cookie et aucun jeton n'ont
+été enregistrés par cette tentative. Les vérifications API manuelles sont conservées sous
+`docs/evidence/api/`.

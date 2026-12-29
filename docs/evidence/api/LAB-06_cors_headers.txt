@@ -1,0 +1,13 @@
+LAB-06 — CORS permissif
+Source : vérification API directe locale.
+
+Origin utilisée : http://attaquant.local
+
+Résultats observés :
+- OPTIONS /api/documents avec méthode DELETE et en-têtes authorization,content-type : HTTP 200.
+- Access-Control-Allow-Origin : *
+- Access-Control-Allow-Methods contient DELETE.
+- GET /api/documents authentifié avec cette Origin : HTTP 200.
+- Access-Control-Allow-Origin de la réponse simple : *
+
+Conclusion Phase 4 : CONFIRMED.

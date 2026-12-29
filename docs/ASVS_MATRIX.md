@@ -63,9 +63,9 @@ Légende :
 
 ## 3.1 Statut de préparation de l'audit
 
-Le statut ci-dessous concerne la preuve de la campagne Phase 4, et non l'existence de tests
-unitaires ou d'une validation locale antérieure. Aucune exigence n'est marquée `PASS` ou `FAIL`
-avant la collecte d'une preuve reliée dans `docs/evidence/asvs/`.
+Le tableau ci-dessous est le statut de préparation établi en Phase 3. Les résultats de la
+campagne Phase 4 sont ajoutés en section 3.2, avec leurs preuves API assainies sous
+`docs/evidence/api/`. Il n'y a pas de déclaration de conformité globale.
 
 | Exigences | Composant principal | Méthode prévue | Statut Phase 3 | Preuve |
 |---|---|---|---|---|
@@ -80,6 +80,37 @@ avant la collecte d'une preuve reliée dans `docs/evidence/asvs/`.
 | 13.3.1 | `.env`, Git, images et CI | Revue des fichiers suivis et scan de secrets autorisé | `NOT TESTED` | À produire |
 | 16.3.1 | Authentification et logs | Succès/échecs, métadonnées et journalisation | `NOT TESTED` | À produire |
 | 16.5.1 | Gestionnaire d'erreurs | Erreurs contrôlées, absence de traces et de secrets | `NOT TESTED` | À produire |
+
+### 3.2 Résultats mesurés en Phase 4
+
+Les statuts ci-dessous sont séparés de la matrice historique de préparation. `FAIL` signifie
+qu'une non-conformité est démontrée par une preuve Phase 4 ; `POTENTIAL` signifie que le signal
+est établi mais que la démonstration complète, notamment dans le navigateur, reste à faire.
+Les exigences sans preuve directe restent `NOT TESTED`.
+
+| Exigence | Statut Phase 4 | Justification courte | Preuve |
+|---|---|---|---|
+| 1.2.1 | `POTENTIAL` | HTML non échappé restitué par l'API ; exécution navigateur non démontrée | `docs/evidence/api/LAB-05_stored_xss_api.txt` |
+| 1.3.1 | `POTENTIAL` | Charge HTML acceptée et restituée sans assainissement API | `docs/evidence/api/LAB-05_stored_xss_api.txt` |
+| 2.2.1 | `NOT TESTED` | Aucun test dédié Phase 4 conservé | — |
+| 2.2.2 | `NOT TESTED` | Aucun test dédié Phase 4 conservé | — |
+| 3.4.1 | `NOT TESTED` | HSTS non vérifié dans cette campagne | — |
+| 3.4.2 | `FAIL` | Origine arbitraire acceptée avec `Access-Control-Allow-Origin: *` | `docs/evidence/api/LAB-06_cors_headers.txt` |
+| 6.3.1 | `NOT TESTED` | Aucun test de limitation dédié conservé | — |
+| 6.3.2 | `NOT TESTED` | Revue de comptes par défaut non qualifiée comme preuve ASVS | — |
+| 7.2.1 | `FAIL` | Jeton à signature altérée accepté par le backend | `docs/evidence/api/LAB-07_jwt_validation.txt` |
+| 7.4.1 | `NOT TESTED` | Révocation après logout non rejouée dans cette campagne | — |
+| 8.1.1 | `NOT TESTED` | Documentation existante, vérification ASVS dédiée non conservée | — |
+| 8.2.1 | `FAIL` | Un USER appelle `/api/admin/users` et modifie un rôle | `docs/evidence/api/LAB-03_vertical_privilege_escalation.txt` |
+| 8.2.2 | `FAIL` | Un USER lit, modifie et supprime des documents d'un autre propriétaire | `docs/evidence/api/LAB-01_metadata_vs_download.txt`, `docs/evidence/api/LAB-02_cross_owner_write_delete.txt` |
+| 8.3.1 | `FAIL` | Les contrôles d'autorisation sont contournables par appel API direct | `docs/evidence/api/LAB-02_cross_owner_write_delete.txt`, `docs/evidence/api/LAB-03_vertical_privilege_escalation.txt` |
+| 9.1.1 | `FAIL` | Signature JWT altérée acceptée | `docs/evidence/api/LAB-07_jwt_validation.txt` |
+| 9.1.2 | `FAIL` | Jeton `alg:none` accepté | `docs/evidence/api/LAB-07_jwt_validation.txt` |
+| 9.2.1 | `NOT TESTED` | Expiration non rejouée dans cette campagne | — |
+| 9.2.3 | `FAIL` | Jeton forgé avec claims non fiables accepté | `docs/evidence/api/LAB-07_jwt_validation.txt` |
+| 13.3.1 | `NOT TESTED` | Revue de secrets formelle non produite en Phase 4 | — |
+| 16.3.1 | `NOT TESTED` | Journalisation des authentifications non vérifiée par preuve dédiée | — |
+| 16.5.1 | `FAIL` | Réponse 500 contenant exception, message et traceback | `docs/evidence/api/LAB-08_information_disclosure.txt` |
 
 | ID | Mécanisme de protection | Procédure de vérification | Résultat mesuré (phase 2) | V1 attendu | V2 cible | Preuve |
 |---|---|---|---|---|---|---|

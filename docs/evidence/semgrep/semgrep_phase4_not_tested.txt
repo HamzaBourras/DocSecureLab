@@ -1,0 +1,9 @@
+Phase 4 — Semgrep
+
+Cible prévue : code backend local de la V1, sans modification.
+
+Résultat : NOT TESTED.
+
+La commande Docker prévue avec `security/semgrep/semgrep.yml` et `p/python` a été tentée. L'image
+`semgrep/semgrep:latest` n'était pas disponible localement et son téléchargement/extraction a été
+interrompu sans produire de sortie de scan. Aucun finding Semgrep n'est donc déclaré.

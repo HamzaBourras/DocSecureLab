@@ -1,0 +1,13 @@
+Phase 4 — OWASP ZAP
+
+Cible prévue : `http://127.0.0.1:13000` uniquement.
+
+Résultat : NOT TESTED.
+
+La commande passive bornée prévue était :
+
+    docker run --rm zaproxy/zap-stable zap-baseline.py -t http://host.docker.internal:13000 -m 1 -T 30 -I
+
+L'image `zaproxy/zap-stable` n'était pas disponible localement. Le téléchargement a été interrompu
+après l'attente prévue, avant le démarrage de ZAP. Aucun rapport ni aucune alerte ZAP ne sont donc
+présentés comme résultat.

@@ -1,0 +1,9 @@
+Phase 4 — Schemathesis
+
+Cible prévue : `http://127.0.0.1:18000/openapi.json` uniquement.
+
+Résultat : NOT TESTED.
+
+La commande locale `schemathesis` n'est pas installée dans l'environnement d'audit. Aucun profil
+de génération de requêtes n'a donc été lancé et aucun résultat Schemathesis n'est présenté comme
+preuve.
