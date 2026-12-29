@@ -15,6 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
+from app.main import app
 from tests.integration.helpers import (
     auth_headers,
     create_document,
@@ -295,3 +296,37 @@ def test_v1_lab07_forged_admin_alg_none(client: TestClient) -> None:
     stats = client.get("/api/admin/stats", headers=auth_headers(forged_admin))
     assert stats.status_code == 200
     assert stats.json()["total_users"] >= 1
+
+
+def test_v1_lab08_actuator_and_verbose_errors(client: TestClient) -> None:
+    """LAB-08 : endpoints /actuator exposés sans auth et erreurs 500 détaillées."""
+    settings = get_settings()
+
+    health = client.get("/actuator/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "UP"
+    assert health.json()["components"]["db"]["details"]["host"] == "db:5432"
+
+    metrics = client.get("/actuator/metrics")
+    assert metrics.status_code == 200
+    assert "db.connections.active" in metrics.json()["names"]
+
+    env = client.get("/actuator/env")
+    assert env.status_code == 200
+    env_text = env.text
+    assert "CHANGE_ME_LAB_ONLY" in env_text
+    assert "lab-demo-password-only" in env_text
+    # Aucune valeur réelle issue de .env / settings n'est exposée.
+    assert settings.jwt_secret not in env_text
+    assert settings.database_url not in env_text
+
+    _, token = create_user_session(client, "lab08@lab.test", "lab08_user")
+    with TestClient(app, raise_server_exceptions=False) as safe_client:
+        verbose = safe_client.get("/api/documents/abc", headers=auth_headers(token))
+    assert verbose.status_code == 500
+    body = verbose.json()
+    assert body["exception"] == "ValueError"
+    assert "invalid literal for int()" in body["message"]
+    assert "Traceback (most recent call last)" in body["traceback"]
+    assert body["path"] == "/api/documents/abc"
+    assert body["request_id"]

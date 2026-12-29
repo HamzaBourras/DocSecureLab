@@ -87,12 +87,14 @@ def search_documents_route(
     summary="Consulter un document",
 )
 def read_document_route(
-    document_id: int,
+    document_id: str,
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Document:
-    """Retourne les métadonnées d'un document (V1 LAB-01 : sans contrôle de propriété)."""
-    return get_document_v1_unrestricted(db, document_id)
+    """Retourne les métadonnées d'un document (V1 LAB-01/LAB-08)."""
+    # V1 LAB-08 : identifiant non validé -> ValueError non gérée et réponse 500 détaillée.
+    parsed_id = int(document_id)
+    return get_document_v1_unrestricted(db, parsed_id)
 
 
 @router.put(
