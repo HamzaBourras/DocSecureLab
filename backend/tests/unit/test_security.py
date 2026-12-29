@@ -63,38 +63,38 @@ def test_create_and_decode_access_token() -> None:
     assert payload.expires_at > datetime.now(UTC)
 
 
-def test_decode_rejects_tampered_signature() -> None:
+def test_decode_v1_accepts_tampered_signature() -> None:
+    """V1 LAB-07 : la signature n'est plus vérifiée."""
     settings = make_settings()
     token, _ = create_access_token(User(id=1, role=Role.USER), settings)
     header, body, signature = token.split(".")
     tampered = f"{header}.{body}.{'A' * len(signature)}"
-    with pytest.raises(TokenError):
-        decode_access_token(tampered, settings)
+    payload = decode_access_token(tampered, settings)
+    assert payload.user_id == 1
+    assert payload.role == Role.USER
 
 
-def test_decode_rejects_alg_none_and_other_algorithm() -> None:
+def test_decode_v1_accepts_alg_none_and_other_algorithm() -> None:
+    """V1 LAB-07 : les algorithmes ``none`` et HS512 sont acceptés sans contrôle."""
     settings = make_settings()
     payload = valid_payload(settings)
     none_token = jwt.encode(payload, key="", algorithm="none")
-    with pytest.raises(TokenError):
-        decode_access_token(none_token, settings)
+    assert decode_access_token(none_token, settings).user_id == 42
 
     other_alg_token = jwt.encode(payload, settings.jwt_secret, algorithm="HS512")
-    with pytest.raises(TokenError):
-        decode_access_token(other_alg_token, settings)
+    assert decode_access_token(other_alg_token, settings).user_id == 42
 
 
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("aud", "autre-audience"),
-        ("iss", "autre-emetteur"),
         ("role", "SUPERADMIN"),
         ("sub", "not-a-number"),
         ("jti", "not-a-uuid"),
     ],
 )
 def test_decode_rejects_invalid_claims(field: str, value: str) -> None:
+    """Les contrôles structurels des claims restent actifs en V1."""
     settings = make_settings()
     payload = valid_payload(settings)
     payload[field] = value
@@ -103,16 +103,25 @@ def test_decode_rejects_invalid_claims(field: str, value: str) -> None:
         decode_access_token(token, settings)
 
 
-def test_decode_rejects_expired_and_missing_claims() -> None:
+def test_decode_v1_ignores_audience_issuer_and_expiration() -> None:
+    """V1 LAB-07 : aud, iss et exp ne sont plus vérifiés mais restent requis."""
     settings = make_settings()
+    payload = valid_payload(settings)
+    payload["aud"] = "autre-audience"
+    payload["iss"] = "autre-emetteur"
+    token = jwt.encode(payload, settings.jwt_secret, algorithm="HS256")
+    assert decode_access_token(token, settings).user_id == 42
+
     now = datetime.now(UTC)
     expired = valid_payload(settings)
     expired["iat"] = int((now - timedelta(hours=1)).timestamp())
     expired["exp"] = int((now - timedelta(minutes=1)).timestamp())
     expired_token = jwt.encode(expired, settings.jwt_secret, algorithm="HS256")
-    with pytest.raises(TokenError):
-        decode_access_token(expired_token, settings)
+    assert decode_access_token(expired_token, settings).user_id == 42
 
+
+def test_decode_rejects_missing_claims() -> None:
+    settings = make_settings()
     missing = valid_payload(settings)
     del missing["jti"]
     missing_token = jwt.encode(missing, settings.jwt_secret, algorithm="HS256")
