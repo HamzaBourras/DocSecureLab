@@ -4,11 +4,13 @@ Application Web d'**audit offensif et de sécurisation** d'une API REST de gesti
 confidentiels, réalisée dans le cadre du module **« Sécurité des applications »** (Master SDIA,
 ENSET Mohammedia, Université Hassan II de Casablanca).
 
-> **État actuel : phase d'initialisation (I.1 à I.6).**
-> Le dépôt contient le squelette fonctionnel (FastAPI + React + PostgreSQL + Docker Compose), les
-> outils d'audit, la CI et la documentation de cadrage. **Aucune fonctionnalité métier, aucune
-> vulnérabilité intentionnelle et aucune correction de sécurité n'ont encore été implémentées.**
-> Voir la section [État d'avancement](#état-davancement).
+> **État actuel : phase 2 (P2.1 à P2.7) — socle sécurisé fonctionnel.**
+> L'application FastAPI/React/PostgreSQL est opérationnelle : authentification JWT, rôles
+> `USER`/`ADMIN`, CRUD documentaire avec upload de fichiers, interface complète, administration,
+> seed fictif, tests unitaires/intégration/frontend, migration Alembic `0002` et documentation.
+> **Les 8 vulnérabilités intentionnelles `LAB-01` à `LAB-08` ne sont pas encore implémentées** et
+> aucun audit offensif n'a encore été exécuté. Voir la section
+> [État d'avancement](#état-davancement).
 
 ---
 
@@ -74,7 +76,8 @@ Remplacer ensuite dans `.env` (fichier **ignoré par Git**) les valeurs `CHANGE_
 - `POSTGRES_PASSWORD` et le mot de passe dans `DATABASE_URL` (même valeur) ;
 - `JWT_SECRET` : au moins 32 caractères aléatoires, par exemple
   `python -c "import secrets; print(secrets.token_hex(32))"` ;
-- `SEED_USER_A_PASSWORD`, `SEED_USER_B_PASSWORD`, `SEED_ADMIN_PASSWORD` (comptes fictifs, phase 2).
+- `SEED_USER_A_PASSWORD`, `SEED_USER_B_PASSWORD`, `SEED_ADMIN_PASSWORD` (mots de passe des comptes
+  fictifs du seed).
 
 > `.env.example` ne contient que des placeholders. Ne jamais commiter `.env`, ni aucun secret réel.
 
@@ -92,7 +95,7 @@ les trois services sont `healthy`.
 
 ```bash
 curl http://127.0.0.1:18000/health          # {"status":"ok"}
-curl http://127.0.0.1:18000/openapi.json    # contrat OpenAPI (endpoint /health actuellement)
+curl http://127.0.0.1:18000/openapi.json    # contrat OpenAPI complet (auth, documents, admin)
 curl http://127.0.0.1:13000/                # interface React (titre « DocSecure Lab »)
 ```
 
@@ -102,6 +105,16 @@ Vérifier la migration et les tables :
 docker compose exec -T db psql -U docsecure -d docsecure_lab -c "SELECT version_num FROM alembic_version;"
 docker compose exec -T db psql -U docsecure -d docsecure_lab -c "\dt"
 ```
+
+La migration attendue est `0002_document_files_and_username`. Le seed explicite des comptes et
+documents fictifs s'exécute via :
+
+```bash
+docker compose exec -T backend python -m app.db.seed
+```
+
+Le seed est idempotent (2e exécution : aucun doublon) et refuse les mots de passe absents,
+placeholders ou trop courts.
 
 ### 4.4 Arrêt
 
@@ -120,7 +133,7 @@ docker compose down        # arrête et supprime les conteneurs, CONSERVE le vol
 | Voir les logs | `docker compose logs -f backend` |
 | Appliquer les migrations | `docker compose exec -T backend alembic upgrade head` |
 | Ouvrir un shell backend | `docker compose exec backend sh` |
-| Seed des comptes fictifs | `docker compose exec -T backend python -m app.db.seed` *(disponible en phase 2)* |
+| Seed des comptes et documents fictifs | `docker compose exec -T backend python -m app.db.seed` |
 | Réinitialiser le lab (destructif) | `bash scripts/reset-lab.sh` |
 
 ---
@@ -154,13 +167,33 @@ mypy app
 pytest tests/unit
 ```
 
-Les tests d'intégration (`tests/integration/`) nécessitent PostgreSQL et seront ajoutés en phase 2.
+Les tests d'intégration (`tests/integration/`) nécessitent une base PostgreSQL **isolée** dont le
+nom contient `test` (garde-fou dans `conftest.py` qui refuse toute autre base ou l'environnement
+`production`). Ils tronquent les tables entre chaque test et utilisent un répertoire d'upload
+temporaire. Exemple avec une base de test dédiée :
+
+```bash
+cd backend
+export DATABASE_URL="postgresql+psycopg://<user>:<password>@localhost:5432/docsecure_test"
+export ENVIRONMENT=test
+export JWT_SECRET="<secret-de-test-de-32-caracteres-minimum>"
+export CORS_ORIGINS="http://localhost:13000"
+alembic upgrade head
+pytest tests
+```
+
 Sous Windows sans Python 3.12 local, utiliser un conteneur :
 
 ```bash
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/src" -w /src python:3.12-slim \
   sh -c "pip install --no-cache-dir -q -e '.[dev]' && ruff format --check . && ruff check . && mypy app && pytest tests/unit"
 ```
+
+**Résultats vérifiés en phase 2** : 44 tests backend passent (unitaires + intégration sur
+PostgreSQL 16 isolé), Ruff/mypy passent ; 16 tests frontend Vitest passent, typecheck, lint et build
+Vite passent ; migration `0002` vérifiée sur données `0001` (upgrade/downgrade/ré-upgrade) ; seed
+vérifié (idempotence, connexion des 3 comptes) ; pile Docker Compose locale reconstruite et smoke
+test API/frontend réussi.
 
 ---
 
@@ -193,10 +226,13 @@ bash scripts/security-checks.sh http://localhost:18000
 de dépôt GitHub `SEMGREP_ENFORCE=true` (pas de contournement global, seules des exceptions
 justifiées et documentées sont admises).
 
-**État réel à ce jour** : Semgrep a été exécuté localement sur le squelette (0 résultat, 5 règles
-locales + `p/python`) et Schemathesis sur `/health` (succès). Aucun scan ZAP ni Burp n'a encore été
-réalisé. Les workflows GitHub Actions sont préparés et validés syntaxiquement (`actionlint`), mais
-**n'ont jamais été exécutés sur GitHub** (aucun dépôt distant configuré).
+**État réel à ce jour** : Semgrep a été exécuté localement sur le squelette initial (0 résultat,
+5 règles locales + `p/python`) et Schemathesis sur `/health` (succès) ; ces scans n'ont pas été
+réexécutés sur le code de la phase 2. Aucun scan ZAP ni Burp n'a encore été réalisé sur
+l'application. Le workflow `Integration CI` (configuration CI isolée, smoke Compose, préservation des volumes) a
+été poussé et exécuté avec succès sur GitHub Actions lors du dernier passage sur `develop`. Le
+`Frontend CI` a échoué sur le mock de téléchargement (incompatibilité Node 22/jsdom/Undici) ; la
+correction est prête localement et attend son push puis sa réexécution.
 
 ---
 
@@ -212,19 +248,21 @@ réalisé. Les workflows GitHub Actions sont préparés et validés syntaxiqueme
 │   ├── Dockerfile                # image Python 3.12 non-root, migrations au démarrage
 │   ├── pyproject.toml            # dépendances + Ruff / mypy / pytest
 │   ├── alembic.ini
-│   ├── alembic/                  # env.py + migration 0001_initial
+│   ├── alembic/                  # env.py + migrations 0001_initial et 0002
 │   ├── app/
-│   │   ├── main.py               # application FastAPI (endpoint /health)
-│   │   ├── api/                  # routeur /api et routes (health)
-│   │   ├── core/config.py        # configuration Pydantic Settings
-│   │   ├── db/                   # Base, session SQLAlchemy
-│   │   └── models/               # User, Document, RevokedToken, LoginAttempt
-│   └── tests/                    # tests unitaires (intégration à venir)
+│   │   ├── main.py               # FastAPI, middlewares sécurité/CORS, erreurs génériques
+│   │   ├── api/                  # routeur /api, deps, routes auth/documents/admin/health
+│   │   ├── core/                 # config Pydantic Settings, sécurité Argon2id
+│   │   ├── db/                   # Base, session SQLAlchemy, seed idempotent
+│   │   ├── models/               # User, Document, RevokedToken, LoginAttempt
+│   │   ├── schemas/              # schémas Pydantic stricts + validators email
+│   │   └── services/             # auth, token, permissions, admin, document, storage, erreurs
+│   └── tests/                    # tests unitaires + intégration (PostgreSQL isolé)
 ├── frontend/
 │   ├── Dockerfile                # build Node 22 -> Nginx 1.27
-│   ├── nginx.conf                # SPA + proxy /api/
+│   ├── nginx.conf                # SPA + proxy /api/ + en-têtes de sécurité
 │   ├── package.json / package-lock.json
-│   └── src/                      # React + TypeScript + tests Vitest
+│   └── src/                      # React/TS, client API, auth, pages, tests Vitest
 ├── security/                     # règles Semgrep, script Schemathesis, procédure ZAP
 ├── scripts/                      # reset-lab.sh, security-checks.sh
 ├── .github/
@@ -247,24 +285,19 @@ réalisé. Les workflows GitHub Actions sont préparés et validés syntaxiqueme
 
 ## 8. Git, branches et intégration continue
 
-- `main` : branche stable (actuellement commit initial `5d0b2f1`).
-- `develop` : branche d'intégration (reçoit les commits de la phase d'initialisation).
+- `main` : branche stable.
+- `develop` : branche d'intégration (dernier commit poussé `1217f6f` : phase 2 P2.1–P2.7).
 - Branches de travail : `feat/*`, `test/*`, `fix/*`.
 - Étiquettes prévues : `v1.0.0-audit-vulnerable` (version vulnérable auditée), puis
   `v2.0.0-secure` (version corrigée).
+- Dépôt distant `origin` configuré (`HamzaBourras/DocSecureLab`) ; la phase 2 est poussée sur
+  `develop`. La correction locale du `Frontend CI` reste non commitée/non poussée en attente
+  d'autorisation explicite.
 
-**Aucun dépôt distant n'est configuré à ce jour.** Pour activer GitHub :
-
-```bash
-git remote add origin <URL_DU_DEPOT>
-git push -u origin main
-git push -u origin develop
-```
-
-Puis, côté GitHub : activer les Actions, protéger `main` et `develop` (PR obligatoire, checks requis
-`backend`, `frontend`, `integration`), et définir la variable Actions `SEMGREP_ENFORCE=false` en
-phase audit (puis `true` en phase sécurisée). Ne jamais stocker de secret dans le dépôt : utiliser
-les secrets/variables GitHub si nécessaire.
+Côté GitHub : protéger `main` et `develop` (PR obligatoire, checks requis `backend`, `frontend`,
+`integration`), et définir la variable Actions `SEMGREP_ENFORCE=false` en phase audit (puis `true`
+en phase sécurisée). Ne jamais stocker de secret dans le dépôt : utiliser les secrets/variables
+GitHub si nécessaire.
 
 Workflows préparés :
 
@@ -272,7 +305,7 @@ Workflows préparés :
 |---|---|---|
 | `backend-ci.yml` | PR, push `main`/`develop`/`feat/**`/`test/**`/`fix/**`, manuel | Ruff, mypy, pytest unitaire, Semgrep + SARIF, build image |
 | `frontend-ci.yml` | idem | `npm ci`, typecheck, lint, Vitest, build |
-| `integration-ci.yml` | idem | PostgreSQL 16, migration Alembic, smoke API, tests d'intégration si présents, smoke Docker Compose |
+| `integration-ci.yml` | idem | PostgreSQL 16, migration Alembic, seed, smoke API/OpenAPI, tests d'intégration, smoke Docker Compose |
 | `schemathesis-ci.yml` | `workflow_dispatch` uniquement | API + Schemathesis sur OpenAPI, rapport JUnit |
 
 ---
@@ -281,7 +314,7 @@ Workflows préparés :
 
 - [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — contexte, objectifs, périmètre, décisions et règles du lab.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — architecture, réseaux, modèle de données, contrôles de base.
-- [`docs/API.md`](docs/API.md) — endpoint actuel et contrat API cible (phase 2).
+- [`docs/API.md`](docs/API.md) — contrat API effectivement implémenté (phase 2).
 - [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) — actifs, surfaces d'attaque, matrice STRIDE.
 - [`docs/SECURITY_SCENARIOS.md`](docs/SECURITY_SCENARIOS.md) — fiches des 8 scénarios `LAB-01` à `LAB-08`.
 - [`docs/ASVS_MATRIX.md`](docs/ASVS_MATRIX.md) — matrice OWASP ASVS 5.0 (≥ 8 exigences).
@@ -298,9 +331,13 @@ Workflows préparés :
 | I.2 | Squelette backend FastAPI + modèles + migration initiale | Terminé et vérifié (Ruff, mypy, pytest, Alembic, `/health`) |
 | I.3 | Squelette frontend React/TS/Vite | Terminé et vérifié (typecheck, lint, Vitest, build) |
 | I.4 | Docker Compose (db/backend/frontend, healthchecks, réseaux, volume) | Terminé et vérifié (3 services `healthy`) |
-| I.5 | Workflows CI, outillage sécurité, scripts, dossiers de preuves | Terminé (validé localement, CI non exécutée sur GitHub) |
+| I.5 | Workflows CI, outillage sécurité, scripts, dossiers de preuves | Terminé (validé localement) |
 | I.6 | Documentation initiale | Terminé |
-| Phase 2 | Fonctionnalités métier, seed, 8 vulnérabilités intentionnelles, contrôles de base | **À venir** |
+| P2.1–P2.4 | Modèles/migration `0002`, auth JWT/Argon2id, permissions/rôles/admin, documents + stockage fichiers | Terminé et vérifié (44 tests backend, Ruff, mypy, smoke local) |
+| P2.5 | Frontend complet (auth, documents, profil, administration, 404, responsive) | Terminé et vérifié (16 tests Vitest, typecheck, lint, build) |
+| P2.6 | Seed fictif idempotent | Terminé et vérifié (idempotence, connexion, refus placeholders) |
+| P2.7 | Tests, validation migration/seed/Docker, documentation, CI | Implémenté et poussé ; validation locale complète ; `Backend CI` et `Integration CI` verts, `Frontend CI` en attente de réexécution après correction locale |
+| Phase 2bis | Introduction des 8 vulnérabilités intentionnelles V1 et audit | **À venir** |
 | Phase 3 | Audit offensif (Burp, ZAP, Semgrep, Schemathesis, ASVS) | **À venir** |
 | Phase 4 | Sécurisation et validation avant/après | **À venir** |
 
@@ -310,12 +347,19 @@ Workflows préparés :
 - **HSTS** : non émis sur HTTP local ; la production imposerait HTTPS + HSTS. Limite documentée.
 - **JWT en `localStorage`** : choix assumé pour le laboratoire (vulnérable au XSS) ; l'alternative
   cookies `HttpOnly`/`Secure`/`SameSite` + protection CSRF sera évaluée en phase de sécurisation.
-- **CSP** : la CSP de la version vulnérable utilisera `unsafe-inline` (nécessaire au scénario
-  `LAB-05` XSS stocké) ; ce choix sera corrigé et documenté en phase sécurisée.
+- **CSP** : le socle actuel utilise une CSP Nginx sans script inline (`style-src 'unsafe-inline'`
+  uniquement) et une CSP API `default-src 'none'`. La version vulnérable utilisera `unsafe-inline`
+  pour le scénario `LAB-05` XSS stocké ; ce choix sera corrigé et documenté en phase sécurisée.
 - **Endpoints `/actuator/*`** : équivalents de laboratoire prévus uniquement en version vulnérable
   (`LAB-08`), avec des **données fictives uniquement**, jamais de secrets réels.
-- **CI** : les workflows n'ont pas été exécutés sur GitHub (pas de remote).
-- **Seed** : `python -m app.db.seed` n'existe pas encore (phase 2).
+- **CI** : dernier passage GitHub Actions sur `develop` : `Backend CI` et `Integration CI` réussis,
+  `Frontend CI` en échec sur le mock de téléchargement (Node 22/jsdom/Undici). La correction locale
+  n'a pas encore été poussée ni revérifiée sur GitHub (autorisation explicite requise).
+- **Vulnérabilités intentionnelles** : `LAB-01` à `LAB-08` ne sont pas encore implémentées ; le code
+  actuel contient le socle sécurisé de la phase 2.
+- **Documents legacy migrés** : la migration `0002` conserve les contenus texte dans `description`
+  mais ne crée pas de fichier physique pour les anciens documents (téléchargement `404` jusqu'à
+  remplacement du fichier).
 
 ---
 

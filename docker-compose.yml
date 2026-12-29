@@ -37,12 +37,18 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS}
       LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS}
       LOGIN_WINDOW_MINUTES: ${LOGIN_WINDOW_MINUTES}
+      UPLOAD_DIR: ${UPLOAD_DIR:-/data/uploads}
       SEED_USER_A_EMAIL: ${SEED_USER_A_EMAIL}
+      SEED_USER_A_USERNAME: ${SEED_USER_A_USERNAME:-user_a}
       SEED_USER_A_PASSWORD: ${SEED_USER_A_PASSWORD}
       SEED_USER_B_EMAIL: ${SEED_USER_B_EMAIL}
+      SEED_USER_B_USERNAME: ${SEED_USER_B_USERNAME:-user_b}
       SEED_USER_B_PASSWORD: ${SEED_USER_B_PASSWORD}
       SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME:-admin}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+    volumes:
+      - uploads:/data/uploads
     ports:
       - "127.0.0.1:18000:8000"
     depends_on:
@@ -91,3 +97,4 @@ networks:
 
 volumes:
   pgdata:
+  uploads:
