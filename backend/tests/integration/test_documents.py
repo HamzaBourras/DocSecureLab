@@ -75,10 +75,11 @@ def test_ownership_and_admin_read_only_rules(client: TestClient) -> None:
     doc_a = created_a.json()
     doc_a_id = int(doc_a["id"])
 
-    # B ne peut ni lire, ni modifier, ni supprimer, ni télécharger le document de A.
+    # V1 LAB-01 : B peut lire les métadonnées du document de A (IDOR/BOLA intentionnel).
     assert (
-        client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_b)).status_code == 403
+        client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_b)).status_code == 200
     )
+    # B ne peut (encore) ni modifier, ni supprimer, ni télécharger le document de A.
     assert update_document(client, token_b, doc_a_id, data={"title": "Piraté"}).status_code == 403
     assert (
         client.delete(f"/api/documents/{doc_a_id}", headers=auth_headers(token_b)).status_code

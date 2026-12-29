@@ -88,6 +88,18 @@ def get_document(db: Session, user: User, document_id: int) -> Document:
     return document
 
 
+def get_document_v1_unrestricted(db: Session, document_id: int) -> Document:
+    """V1 LAB-01 : lecture des métadonnées sans contrôle de propriétaire ni de rôle.
+
+    Vulnérabilité intentionnelle (IDOR/BOLA) limitée à ``GET /api/documents/{id}`` ;
+    le téléchargement continue d'utiliser ``get_document`` (contrôle conservé).
+    """
+    document = db.get(Document, document_id)
+    if document is None:
+        raise NotFoundError("Document introuvable.")
+    return document
+
+
 async def create_document(
     db: Session,
     owner: User,

@@ -18,6 +18,7 @@ from app.services.document_service import (
     create_document,
     delete_document,
     get_document,
+    get_document_v1_unrestricted,
     list_documents,
     search_documents,
     update_document,
@@ -90,8 +91,8 @@ def read_document_route(
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Document:
-    """Retourne les métadonnées d'un document accessible."""
-    return get_document(db, current.user, document_id)
+    """Retourne les métadonnées d'un document (V1 LAB-01 : sans contrôle de propriété)."""
+    return get_document_v1_unrestricted(db, document_id)
 
 
 @router.put(
