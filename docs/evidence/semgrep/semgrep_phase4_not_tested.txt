@@ -1,9 +1,16 @@
 Phase 4 — Semgrep
 
-Cible prévue : code backend local de la V1, sans modification.
+Cible : code backend Python local de la V1, sans modification.
 
-Résultat : NOT TESTED.
+Résultat : EXECUTED.
 
-La commande Docker prévue avec `security/semgrep/semgrep.yml` et `p/python` a été tentée. L'image
-`semgrep/semgrep:latest` n'était pas disponible localement et son téléchargement/extraction a été
-interrompu sans produire de sortie de scan. Aucun finding Semgrep n'est donc déclaré.
+Version 1.190.0 ; 40 fichiers analysés ; 156 règles ; 4 findings bloquants. Le rapport SARIF,
+la synthèse et la capture sont conservés dans ce dossier :
+
+- `semgrep_phase4.sarif`
+- `semgrep_phase4_summary.md`
+- `semgrep_phase4_capture.txt`
+- `captures/LAB-09_semgrep_summary.png`
+
+Les quatre findings ont été relus et corrélés aux scénarios manuels LAB-04, LAB-06 et LAB-07.
+Le doublon de règle CORS ne constitue pas une vulnérabilité supplémentaire.

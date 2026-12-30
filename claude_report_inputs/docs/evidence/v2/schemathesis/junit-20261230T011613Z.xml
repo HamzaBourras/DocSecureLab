@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites errors="0" failures="8" skipped="0" tests="9" time="10.155070">
+  <testsuite name="schemathesis" hostname="DESKTOP-FOR4L7A" errors="0" failures="8" skipped="0" tests="9" time="10.155070">
+    <testcase name="GET /api/admin/stats" time="0.306614">
+      <failure type="failure" message="ST103">1. Test Case ID: lx9QyH
+
+- ST103 Undocumented status code
+
+    Received: 403
+    Documented: 200
+
+[403] Forbidden:
+
+    `{"detail":"Accès réservé aux administrateurs."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/admin/stats</failure>
+    </testcase>
+    <testcase name="GET /api/admin/users" time="0.067059">
+      <failure type="failure" message="ST103">1. Test Case ID: F6x4Ys
+
+- ST103 Undocumented status code
+
+    Received: 403
+    Documented: 200
+
+[403] Forbidden:
+
+    `{"detail":"Accès réservé aux administrateurs."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/admin/users</failure>
+    </testcase>
+    <testcase name="GET /api/auth/me" time="0.172760">
+      <failure type="failure" message="ST103">1. Test Case ID: AGOJgh
+
+- ST103 Undocumented status code
+
+    Received: 401
+    Documented: 200
+
+[401] Unauthorized:
+
+    `{"detail":"Authentification requise."}`
+
+Reproduce with:
+
+    curl -X GET http://127.0.0.1:18000/api/auth/me</failure>
+    </testcase>
+    <testcase name="GET /api/documents" time="0.449491">
+      <failure type="failure" message="ST108">1. Test Case ID: bXXwE1
+
+- ST108 Response violates schema
+
+    "type" is a required property
+
+    Validated against the response schema for status code 422.
+
+    Schema at /components/schemas/ValidationError:
+
+        {
+            "required": [
+                "loc",
+                "msg",
+                "type"
+            ],
+            "properties": {
+                "loc": {
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "integer"
+                            }
+                        ]
+                    },
+                    "type": "array",
+            // Output truncated...
+        }
+
+    Value:
+
+        {
+            "loc": [
+                "query",
+                "offset"
+            ],
+            "msg": "Input should be greater than or equal to 0"
+        }
+
+[422] Unprocessable Content:
+
+    `{"detail":[{"loc":["query","offset"],"msg":"Input should be greater than or equal to 0"}]}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents?offset=-1'</failure>
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: ANaWMw
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 200, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"Erreur interne du serveur.","request_id":"8aadb6c1e653457cace8572f2b3e8fcd"}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents?limit=1&amp;offset=9502377188720639994'</failure>
+    </testcase>
+    <testcase name="GET /api/documents/search" time="0.156919">
+      <failure type="failure" message="ST108">1. Test Case ID: HkVebA
+
+- ST108 Response violates schema
+
+    "type" is a required property
+
+    Validated against the response schema for status code 422.
+
+    Schema at /components/schemas/ValidationError:
+
+        {
+            "required": [
+                "loc",
+                "msg",
+                "type"
+            ],
+            "properties": {
+                "loc": {
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "integer"
+                            }
+                        ]
+                    },
+                    "type": "array",
+            // Output truncated...
+        }
+
+    Value:
+
+        {
+            "loc": [
+                "query",
+                "offset"
+            ],
+            "msg": "Input should be greater than or equal to 0"
+        }
+
+[422] Unprocessable Content:
+
+    `{"detail":[{"loc":["query","offset"],"msg":"Input should be greater than or equal to 0"}]}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents/search?offset=-1&amp;q=0'</failure>
+    </testcase>
+    <testcase name="GET /health" time="0.064553" />
+    <testcase name="GET /api/documents/{document_id}" time="2.127534">
+      <failure type="failure" message="ST103">1. Test Case ID: MTBwLA
+
+- ST103 Undocumented status code
+
+    Received: 404
+    Documented: 200, 422
+
+[404] Not Found:
+
+    `{"detail":"Document introuvable."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/0</failure>
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: O6KjNx
+
+- ST103 Undocumented status code
+
+    Received: 403
+    Documented: 200, 422
+
+[403] Forbidden:
+
+    `{"detail":"Accès à ce document non autorisé."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/3
+
+2. Test Case ID: lOLhat
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 200, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"Erreur interne du serveur.","request_id":"04e3f3f459a74f3f9cae252f5828dda3"}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/68719476736</failure>
+    </testcase>
+    <testcase name="GET /api/documents/{document_id}/download" time="0.386555">
+      <failure type="failure" message="ST103">1. Test Case ID: tMXnxA
+
+- ST103 Undocumented status code
+
+    Received: 401
+    Documented: 200, 422
+
+[401] Unauthorized:
+
+    `{"detail":"Authentification requise."}`
+
+Reproduce with:
+
+    curl -X GET http://127.0.0.1:18000/api/documents/8/download</failure>
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: I8lRyh
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 200, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"Erreur interne du serveur.","request_id":"e967cb3095624e21be9d1adcb5a46f51"}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/2147483648/download
+
+2. Test Case ID: o8xyuT
+
+- ST103 Undocumented status code
+
+    Received: 403
+    Documented: 200, 422
+
+[403] Forbidden:
+
+    `{"detail":"Accès à ce document non autorisé."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/4/download</failure>
+    </testcase>
+    <testcase name="Stateful tests" time="6.423585">
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: LcDtAz
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 200, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"Erreur interne du serveur.","request_id":"c34d35d0de104b41905c9b2222dd031f"}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents/search?q=%F0%9D%A5%B0%C2%AD%F4%89%AA%82&amp;offset=30285108073166231056678912&amp;limit=159'</failure>
+      <failure type="failure" message="ST103">1. Test Case ID: ssMKOw
+
+- ST103 Undocumented status code
+
+    Received: 404
+    Documented: 200, 422
+
+[404] Not Found:
+
+    `{"detail":"Document introuvable."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents/search?limit=39&amp;offset=281474976710657&amp;q=4%10%C3%BF%C3%BB'
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/4773/download</failure>
+      <failure type="failure" message="ST108">1. Test Case ID: FmMGa4
+
+- ST108 Response violates schema
+
+    "type" is a required property
+
+    Validated against the response schema for status code 422.
+
+    Schema at /components/schemas/ValidationError:
+
+        {
+            "required": [
+                "loc",
+                "msg",
+                "type"
+            ],
+            "properties": {
+                "loc": {
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "integer"
+                            }
+                        ]
+                    },
+                    "type": "array",
+            // Output truncated...
+        }
+
+    Value:
+
+        {
+            "loc": [
+                "path",
+                "document_id"
+            ],
+            "msg": "Input should be a valid integer, unable to parse string as an int...
+        }
+
+[422] Unprocessable Content:
+
+    `{"detail":[{"loc":["path","document_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents/search?limit=21&amp;offset=628&amp;q=%C3%BB%27%F4%8F%B5%B5%F3%9D%8A%9C%C2%95%C3%92%13.%C2%B4%C3%82%C2%B5'
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/false</failure>
+      <failure type="failure" message="ST108">1. Test Case ID: LCWFnM
+
+- ST108 Response violates schema
+
+    "type" is a required property
+
+    Validated against the response schema for status code 422.
+
+    Schema at /components/schemas/ValidationError:
+
+        {
+            "required": [
+                "loc",
+                "msg",
+                "type"
+            ],
+            "properties": {
+                "loc": {
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "integer"
+                            }
+                        ]
+                    },
+                    "type": "array",
+            // Output truncated...
+        }
+
+    Value:
+
+        {
+            "loc": [
+                "path",
+                "document_id"
+            ],
+            "msg": "Input should be a valid integer, unable to parse string as an int...
+        }
+
+[422] Unprocessable Content:
+
+    `{"detail":[{"loc":["path","document_id"],"msg":"Input should be a valid integer, unable to parse string as an integer"}]}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents?limit=70&amp;offset=816'
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/false/download</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

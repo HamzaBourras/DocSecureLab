@@ -1,0 +1,10 @@
+LAB-07 — Validation JWT affaiblie
+Source : vérification API directe locale. Aucun jeton n'est conservé.
+
+Résultats observés :
+- Jeton user.a avec signature altérée : GET /api/auth/me retourne HTTP 200.
+- Jeton forgé alg:none ciblant l'identifiant du compte ADMIN : GET /api/admin/users retourne
+  HTTP 200.
+- Aucun secret JWT n'a été extrait ni enregistré.
+
+Conclusion Phase 4 : CONFIRMED pour la non-vérification de signature et l'acceptation de alg:none.

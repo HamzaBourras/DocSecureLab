@@ -9,6 +9,8 @@ Résultats observés :
 - La description retournée est identique à la charge HTML non échappée.
 - Le document temporaire a été supprimé : HTTP 204.
 
-Limite : l'exécution effective de onerror dans un navigateur graphique n'est pas démontrée par
-cette preuve API. Le statut final de l'exécution navigateur doit être complété après observation
-manuelle ou preuve navigateur locale.
+Preuve complémentaire : `captures/LAB-05_browser_stored_xss_alert.png` montre l'exécution de
+`onerror` dans le navigateur local, avec la boîte d'alerte déclenchée par la description stockée.
+
+Conclusion Phase 4 : CONFIRMED. Le document temporaire utilisé pour la démonstration a été
+supprimé après le test.

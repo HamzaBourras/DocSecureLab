@@ -1,7 +1,8 @@
 # Méthodologie d'audit — DocSecure Lab
 
-> Document de préparation Phase 3. Il définit les actions de la Phase 4 sans exécuter la campagne
-> d'audit. La cible autorisée est exclusivement l'environnement local DocSecure Lab.
+> Document de méthodologie Phase 4. Il définit les actions et les limites de la campagne d'audit
+> locale. Les résultats réellement collectés sont synthétisés dans `docs/AUDIT_REPORT.md` et
+> `docs/AUDIT_FINDINGS_REGISTER.md`.
 
 ## 1. Principes
 

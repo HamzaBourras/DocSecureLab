@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites errors="0" failures="0" skipped="0" tests="9" time="4.577109">
+  <testsuite name="schemathesis" hostname="DESKTOP-FOR4L7A" errors="0" failures="0" skipped="0" tests="9" time="4.577109">
+    <testcase name="GET /api/admin/stats" time="0.301641" />
+    <testcase name="GET /api/admin/users" time="0.137347" />
+    <testcase name="GET /api/auth/me" time="0.086584" />
+    <testcase name="GET /api/documents" time="0.757931" />
+    <testcase name="GET /api/documents/search" time="0.948544" />
+    <testcase name="GET /health" time="0.108878" />
+    <testcase name="GET /api/documents/{document_id}" time="0.295548" />
+    <testcase name="GET /api/documents/{document_id}/download" time="0.772622" />
+    <testcase name="Stateful tests" time="1.168014" />
+  </testsuite>
+</testsuites>

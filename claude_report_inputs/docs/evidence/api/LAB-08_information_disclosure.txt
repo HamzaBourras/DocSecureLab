@@ -1,0 +1,14 @@
+LAB-08 — Divulgation d'informations techniques
+Source : vérification API directe locale.
+
+Résultats observés :
+- GET /actuator/health sans authentification : HTTP 200.
+- GET /actuator/metrics sans authentification : HTTP 200.
+- GET /actuator/env sans authentification : HTTP 200 avec valeurs fictives de laboratoire.
+- GET /api/documents/abc authentifié : HTTP 500.
+- La réponse 500 contient les champs exception, message, traceback, path et request_id.
+
+Note : aucune valeur réelle de .env n'a été recherchée ni enregistrée. Les valeurs de /actuator/env
+sont codées en dur et fictives selon le code V1.
+
+Conclusion Phase 4 : CONFIRMED.

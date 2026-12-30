@@ -1,0 +1,9 @@
+SEMGREP - VALIDATION V2
+Scope: backend Python
+Files scanned: 39 | Rules: 156 | Findings: 0 blocking
+SARIF: docs/evidence/v2/semgrep_v2.sarif
+
+V1 findings resolved:
+- CORS wildcard: resolved
+- Dynamic SQL text: resolved
+- Unverified JWT decode: resolved

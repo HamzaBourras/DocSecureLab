@@ -1,0 +1,11 @@
+LAB-02 — Escalade horizontale en écriture/suppression
+Source : vérification API directe locale, documents temporaires.
+
+Résultats observés avec user.a sur deux documents temporaires appartenant à user.b :
+- PUT /api/documents/{id} : HTTP 200.
+- user.b observe ensuite le titre modifié : modification croisée confirmée.
+- DELETE /api/documents/{id} : HTTP 204.
+- Le document de suppression a été supprimé après le test ; le document de mise à jour a aussi été
+  nettoyé.
+
+Conclusion Phase 4 : CONFIRMED.

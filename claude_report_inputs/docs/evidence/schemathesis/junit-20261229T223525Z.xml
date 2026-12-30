@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites errors="0" failures="8" skipped="0" tests="12" time="9.635941">
+  <testsuite name="schemathesis" hostname="DESKTOP-FOR4L7A" errors="0" failures="8" skipped="0" tests="12" time="9.635941">
+    <testcase name="GET /actuator/env" time="0.326113" />
+    <testcase name="GET /actuator/health" time="0.063862" />
+    <testcase name="GET /actuator/metrics" time="0.091673" />
+    <testcase name="GET /api/admin/stats" time="0.331050">
+      <failure type="failure" message="ST103">1. Test Case ID: IPfdxE
+
+- ST103 Undocumented status code
+
+    Received: 401
+    Documented: 200
+
+[401] Unauthorized:
+
+    `{"detail":"Authentification requise."}`
+
+Reproduce with:
+
+    curl -X GET http://127.0.0.1:18000/api/admin/stats</failure>
+    </testcase>
+    <testcase name="GET /api/admin/users" time="0.091992">
+      <failure type="failure" message="ST103">1. Test Case ID: DWFR9d
+
+- ST103 Undocumented status code
+
+    Received: 401
+    Documented: 200
+
+[401] Unauthorized:
+
+    `{"detail":"Authentification requise."}`
+
+Reproduce with:
+
+    curl -X GET http://127.0.0.1:18000/api/admin/users</failure>
+    </testcase>
+    <testcase name="GET /api/auth/me" time="0.063846">
+      <failure type="failure" message="ST103">1. Test Case ID: Tb4pkM
+
+- ST103 Undocumented status code
+
+    Received: 401
+    Documented: 200
+
+[401] Unauthorized:
+
+    `{"detail":"Authentification requise."}`
+
+Reproduce with:
+
+    curl -X GET http://127.0.0.1:18000/api/auth/me</failure>
+    </testcase>
+    <testcase name="GET /api/documents" time="1.159395">
+      <failure type="failure" message="ST108">1. Test Case ID: bGithW
+
+- ST108 Response violates schema
+
+    "type" is a required property
+
+    Validated against the response schema for status code 422.
+
+    Schema at /components/schemas/ValidationError:
+
+        {
+            "required": [
+                "loc",
+                "msg",
+                "type"
+            ],
+            "properties": {
+                "loc": {
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "integer"
+                            }
+                        ]
+                    },
+                    "type": "array",
+            // Output truncated...
+        }
+
+    Value:
+
+        {
+            "loc": [
+                "query",
+                "offset"
+            ],
+            "msg": "Input should be greater than or equal to 0"
+        }
+
+[422] Unprocessable Content:
+
+    `{"detail":[{"loc":["query","offset"],"msg":"Input should be greater than or equal to 0"}]}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents?offset=-1'</failure>
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: yOimBe
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 200, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"Erreur interne : DataError: (psycopg.errors.NumericValueOutOfRange) bigint out of range\n[SQL: SELECT documents.id, documents.title, documents.description, documents.filename, documents.content_type, documents.file_size, documents.file_path, documents.owner_id, documents.created_at, documents.updated_at \nFROM documents \nWHERE documents.owner_id = %(owner_id_1)s::INTEGER ORDER BY documents.created_at DESC, documents.id DESC \n LIMIT %(param_1)s::INTEGER OFFSET %(param_2)s::BIGINT]\n[parameters:  // Output truncated...`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents?limit=1&amp;offset=9502377188720639994'</failure>
+    </testcase>
+    <testcase name="GET /api/documents/search" time="0.623991">
+      <failure type="failure" message="ST108">1. Test Case ID: pwVVMR
+
+- ST108 Response violates schema
+
+    "type" is a required property
+
+    Validated against the response schema for status code 422.
+
+    Schema at /components/schemas/ValidationError:
+
+        {
+            "required": [
+                "loc",
+                "msg",
+                "type"
+            ],
+            "properties": {
+                "loc": {
+                    "items": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "integer"
+                            }
+                        ]
+                    },
+                    "type": "array",
+            // Output truncated...
+        }
+
+    Value:
+
+        {
+            "loc": [
+                "query",
+                "offset"
+            ],
+            "msg": "Input should be greater than or equal to 0"
+        }
+
+[422] Unprocessable Content:
+
+    `{"detail":[{"loc":["query","offset"],"msg":"Input should be greater than or equal to 0"}]}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents/search?offset=-1&amp;q=0'</failure>
+    </testcase>
+    <testcase name="GET /health" time="0.061599" />
+    <testcase name="GET /api/documents/{document_id}" time="0.970824">
+      <failure type="failure" message="ST103">1. Test Case ID: QATTCC
+
+- ST103 Undocumented status code
+
+    Received: 401
+    Documented: 200, 422
+
+[401] Unauthorized:
+
+    `{"detail":"Authentification requise."}`
+
+Reproduce with:
+
+    curl -X GET http://127.0.0.1:18000/api/documents/2</failure>
+    </testcase>
+    <testcase name="GET /api/documents/{document_id}/download" time="1.589800">
+      <failure type="failure" message="ST103">1. Test Case ID: KkUARw
+
+- ST103 Undocumented status code
+
+    Received: 401
+    Documented: 200, 422
+
+[401] Unauthorized:
+
+    `{"detail":"Authentification requise."}`
+
+Reproduce with:
+
+    curl -X GET http://127.0.0.1:18000/api/documents/8/download</failure>
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: aLFW4u
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 200, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"Erreur interne : DataError: (psycopg.errors.NumericValueOutOfRange) integer out of range\n[SQL: SELECT documents.id, documents.title, documents.description, documents.filename, documents.content_type, documents.file_size, documents.file_path, documents.owner_id, documents.created_at, documents.updated_at \nFROM documents \nWHERE documents.id = %(pk_1)s::INTEGER]\n[parameters: {'pk_1': 2147483648}]\n(Background on this error at: https://sqlalche.me/e/21/9h9h)","exception":"DataError","message":"(p // Output truncated...`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/2147483648/download
+
+2. Test Case ID: IvSnB5
+
+- ST103 Undocumented status code
+
+    Received: 404
+    Documented: 200, 422
+
+[404] Not Found:
+
+    `{"detail":"Document introuvable."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/0/download
+
+3. Test Case ID: 9y3bmm
+
+- ST103 Undocumented status code
+
+    Received: 403
+    Documented: 200, 422
+
+[403] Forbidden:
+
+    `{"detail":"Accès à ce document non autorisé."}`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' http://127.0.0.1:18000/api/documents/4/download</failure>
+    </testcase>
+    <testcase name="Stateful tests" time="4.261796">
+      <failure type="failure" message="ST101, ST103">1. Test Case ID: BbW8Ut
+
+- ST101 Server error
+
+- ST103 Undocumented status code
+
+    Received: 500
+    Documented: 200, 422
+
+[500] Internal Server Error:
+
+    `{"detail":"Erreur interne : ProgrammingError: (psycopg.errors.SyntaxError) unterminated quoted string at or near \"'%°\"\nLINE 1: ...LECT * FROM documents WHERE owner_id = 2 AND title ILIKE '%°\n                                                                    ^\n[SQL: SELECT * FROM documents WHERE owner_id = 2 AND title ILIKE '%%°\u0000§%%' OR description ILIKE '%%°\u0000§%%' ORDER BY created_at DESC, id DESC LIMIT 19 OFFSET 0]\n(Background on this error at: https://sqlalche.me/e/21/f405)","exception":"P // Output truncated...`
+
+Reproduce with:
+
+    curl -X GET -H 'Authorization: [Filtered]' 'http://127.0.0.1:18000/api/documents/search?q=%C2%B0%00%C2%A7&amp;limit=19'</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

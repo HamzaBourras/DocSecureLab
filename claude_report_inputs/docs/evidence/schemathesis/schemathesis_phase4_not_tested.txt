@@ -1,0 +1,19 @@
+Phase 4 — Schemathesis
+
+Cible : `http://127.0.0.1:18000/openapi.json` uniquement.
+
+Résultat : EXECUTED — profils bornés et non destructifs.
+
+Version 4.36.5. Le run non authentifié a généré 206 cas sur 11 opérations GET sélectionnées et
+7 échecs ST103 uniques. Le run authentifié a généré 437 cas et 18 échecs uniques : 4 ST101
+(réponses 500), 12 ST103 (statuts non documentés) et 2 ST108 (réponses hors schéma).
+
+Rapports conservés :
+
+- `junit-20261229T223450Z.xml`
+- `junit-20261229T223525Z.xml`
+- `json-20261229T223450Z.json`
+- `schemathesis_phase4_capture.txt`
+- `captures/LAB-10_schemathesis_summary.png`
+
+Les réponses 500 et les écarts de contrat ont été corrélés aux comportements LAB-04 et LAB-08.

@@ -1,0 +1,23 @@
+SEMGREP - PHASE 4
+Version: 1.190.0
+Scope: backend Python
+Files scanned: 40 | Rules: 156 | Findings: 4 blocking
+SARIF: docs/evidence/semgrep/semgrep_phase4.sarif
+
+FINDINGS REVIEWED AGAINST BURP/API EVIDENCE
+
+1. CORS wildcard
+   Location: backend/app/main.py:56
+   Correlation: confirmed by LAB-06
+
+2. FastAPI wildcard CORS rule (duplicate detection)
+   Location: backend/app/main.py:58
+   Correlation: same LAB-06 issue
+
+3. Dynamic SQL text construction
+   Location: backend/app/services/document_service.py:75
+   Correlation: confirmed by LAB-04 SQL injection
+
+4. Unverified JWT decode
+   Location: backend/app/services/token_service.py:61
+   Correlation: confirmed by LAB-07 JWT bypass

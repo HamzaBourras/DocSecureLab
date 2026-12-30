@@ -60,6 +60,7 @@ postgres-data/
 # =============================================================================
 reports/
 *.sarif
+!docs/evidence/semgrep/*.sarif
 zap-report*.html
 zap-report*.json
 zap-report*.xml

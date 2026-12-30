@@ -1,0 +1,23 @@
+Phase 4 — OWASP ZAP
+
+Cible autorisée : instance locale DocSecure Lab uniquement.
+
+Résultat : EXECUTED — scans Docker bornés et vérification GUI locale.
+
+Rapports automatisés conservés :
+
+- `zap-baseline.md/.json/.html` : 0 High, 3 Medium, 4 Low et 2 Informational ;
+- `zap-full-scan.md/.json/.html` : 0 High, 5 Medium, 4 Low et 4 Informational ;
+- `zap-api.md/.json/.html` : 0 High, 0 Medium, 1 Low et 4 Informational.
+
+La vérification ZAP Desktop a également importé la définition OpenAPI, affiché les routes API
+locales et confirmé des alertes passives/actives. Captures :
+
+- `captures/LAB-11_zap_passive_alerts.png`
+- `captures/LAB-12_zap_active_scan_alert.png`
+- `captures/LAB-13_zap_api_openapi_routes.png`
+
+Les alertes ZAP sont traitées comme des signaux à qualifier. Elles ont été distinguées des
+vulnérabilités déjà confirmées par Burp et l'API directe. L'image Docker temporaire utilisée pour
+les scans a été supprimée après génération des rapports ; les conteneurs du projet n'ont pas été
+supprimés.

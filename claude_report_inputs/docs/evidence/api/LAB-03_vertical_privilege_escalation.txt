@@ -1,0 +1,11 @@
+LAB-03 — Escalade verticale
+Source : vérification API directe locale, comptes seedés restaurés après test.
+
+Résultats observés :
+- GET /api/admin/users avec le jeton USER de user.a : HTTP 200.
+- PATCH /api/admin/users/{user_a_id}/role avec le jeton USER de user.a : HTTP 200, rôle ADMIN.
+- L'ancien jeton après modification de rôle : HTTP 401 (contrôle de cohérence conservé).
+- Nouvelle connexion de user.a puis désactivation de user.b : HTTP 200, is_active=false.
+- Le seed a restauré user.a en USER et user.b actif.
+
+Conclusion Phase 4 : CONFIRMED.

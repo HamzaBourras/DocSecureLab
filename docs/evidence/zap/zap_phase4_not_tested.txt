@@ -1,13 +1,23 @@
 Phase 4 — OWASP ZAP
 
-Cible prévue : `http://127.0.0.1:13000` uniquement.
+Cible autorisée : instance locale DocSecure Lab uniquement.
 
-Résultat : NOT TESTED.
+Résultat : EXECUTED — scans Docker bornés et vérification GUI locale.
 
-La commande passive bornée prévue était :
+Rapports automatisés conservés :
 
-    docker run --rm zaproxy/zap-stable zap-baseline.py -t http://host.docker.internal:13000 -m 1 -T 30 -I
+- `zap-baseline.md/.json/.html` : 0 High, 3 Medium, 4 Low et 2 Informational ;
+- `zap-full-scan.md/.json/.html` : 0 High, 5 Medium, 4 Low et 4 Informational ;
+- `zap-api.md/.json/.html` : 0 High, 0 Medium, 1 Low et 4 Informational.
 
-L'image `zaproxy/zap-stable` n'était pas disponible localement. Le téléchargement a été interrompu
-après l'attente prévue, avant le démarrage de ZAP. Aucun rapport ni aucune alerte ZAP ne sont donc
-présentés comme résultat.
+La vérification ZAP Desktop a également importé la définition OpenAPI, affiché les routes API
+locales et confirmé des alertes passives/actives. Captures :
+
+- `captures/LAB-11_zap_passive_alerts.png`
+- `captures/LAB-12_zap_active_scan_alert.png`
+- `captures/LAB-13_zap_api_openapi_routes.png`
+
+Les alertes ZAP sont traitées comme des signaux à qualifier. Elles ont été distinguées des
+vulnérabilités déjà confirmées par Burp et l'API directe. L'image Docker temporaire utilisée pour
+les scans a été supprimée après génération des rapports ; les conteneurs du projet n'ont pas été
+supprimés.

@@ -1,0 +1,16 @@
+LAB-05 — XSS stocké : stockage et restitution API
+Source : vérification API directe locale, document temporaire nettoyé après test.
+
+Charge utilisée dans la description : <img src=x onerror=alert(document.domain)>
+
+Résultats observés :
+- POST /api/documents avec la charge : HTTP 201.
+- GET /api/documents/{id} : HTTP 200.
+- La description retournée est identique à la charge HTML non échappée.
+- Le document temporaire a été supprimé : HTTP 204.
+
+Preuve complémentaire : `captures/LAB-05_browser_stored_xss_alert.png` montre l'exécution de
+`onerror` dans le navigateur local, avec la boîte d'alerte déclenchée par la description stockée.
+
+Conclusion Phase 4 : CONFIRMED. Le document temporaire utilisé pour la démonstration a été
+supprimé après le test.
