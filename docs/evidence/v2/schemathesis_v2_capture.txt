@@ -1,0 +1,17 @@
+SCHEMATHESIS V2 — FINAL VALIDATION
+==================================
+Version: 4.36.5
+Target: http://127.0.0.1:18000/openapi.json
+Scope: GET operations, all checks, max-examples=10
+
+Unauthenticated: 350 generated, 350 passed, 0 failed
+USER token:      326 generated, 326 passed, 0 failed
+ADMIN token:     327 generated, 327 passed, 0 failed
+
+Reports:
+- docs/evidence/v2/schemathesis/junit-20261230T011938Z.xml
+- docs/evidence/v2/schemathesis/json-20261230T011938Z.json
+- docs/evidence/v2/schemathesis/junit-20261230T011953Z.xml
+- docs/evidence/v2/schemathesis/json-20261230T011953Z.json
+- docs/evidence/v2/schemathesis/junit-20261230T012246Z.xml
+- docs/evidence/v2/schemathesis/json-20261230T012246Z.json

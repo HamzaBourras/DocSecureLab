@@ -4,11 +4,9 @@ Référentiel : **OWASP Application Security Verification Standard (ASVS) 5.0**.
 Les identifiants et libellés ci-dessous ont été extraits du dépôt officiel
 `OWASP/ASVS` (branche `master`, dossier `5.0/en`) le 28/12/2026.
 
-> **État Phase 3** : la branche actuelle est la V1 intentionnellement vulnérable et les 8 scénarios
-> `LAB-01` à `LAB-08` sont présents dans le code. Les résultats décrits comme mesures de phase 2
-> sont des références de tests ou de smoke tests antérieurs ; ils ne sont pas des preuves formelles
-> de la campagne Phase 4. Le statut de préparation ci-dessous reste `NOT TESTED` tant qu'une
-> procédure d'audit et une preuve assainie ne sont pas liées à l'exigence.
+> **État Phase 6** : la section 3.1 conserve le statut historique de préparation Phase 3, la
+> section 3.2 documente les écarts V1 et la section 5 ajoute la validation V2. Les résultats ne
+> constituent pas une déclaration de conformité ASVS globale.
 
 ## 1. Périmètre de sélection
 
@@ -90,10 +88,10 @@ Les exigences sans preuve directe restent `NOT TESTED`.
 
 | Exigence | Statut Phase 4 | Justification courte | Preuve |
 |---|---|---|---|
-| 1.2.1 | `POTENTIAL` | HTML non échappé restitué par l'API ; exécution navigateur non démontrée | `docs/evidence/api/LAB-05_stored_xss_api.txt` |
-| 1.3.1 | `POTENTIAL` | Charge HTML acceptée et restituée sans assainissement API | `docs/evidence/api/LAB-05_stored_xss_api.txt` |
-| 2.2.1 | `NOT TESTED` | Aucun test dédié Phase 4 conservé | — |
-| 2.2.2 | `NOT TESTED` | Aucun test dédié Phase 4 conservé | — |
+| 1.2.1 | `FAIL` | HTML non échappé et exécution `onerror` observée dans le navigateur | `docs/evidence/api/LAB-05_stored_xss_api.txt`, `captures/LAB-05_browser_stored_xss_alert.png` |
+| 1.3.1 | `FAIL` | Charge HTML acceptée, stockée et restituée sans assainissement | `docs/evidence/api/LAB-05_stored_xss_api.txt`, `captures/LAB-05_browser_stored_xss_alert.png` |
+| 2.2.1 | `FAIL` | Les cas générés invalides provoquent notamment des 500 et des réponses hors contrat | `docs/evidence/schemathesis/schemathesis_phase4_capture.txt`, rapports JUnit/JSON |
+| 2.2.2 | `FAIL` | La validation de la couche de confiance ne transforme pas toutes les entrées invalides en réponses contrôlées | `docs/evidence/schemathesis/schemathesis_phase4_capture.txt`, rapports JUnit/JSON |
 | 3.4.1 | `NOT TESTED` | HSTS non vérifié dans cette campagne | — |
 | 3.4.2 | `FAIL` | Origine arbitraire acceptée avec `Access-Control-Allow-Origin: *` | `docs/evidence/api/LAB-06_cors_headers.txt` |
 | 6.3.1 | `NOT TESTED` | Aucun test de limitation dédié conservé | — |
@@ -150,3 +148,35 @@ Les exigences sans preuve directe restent `NOT TESTED`.
 **Règle de preuve** : chaque ligne référence une commande, un test automatisé ou un fichier de
 configuration relu. Les statuts « Partiel » et les tests d'audit à produire seront complétés lors
 des phases suivantes ; aucune conformité V1/V2 n'est déclarée avant les audits réels.
+
+## 5. Validation ASVS après correction V2
+
+Les statuts suivants correspondent à `fix/v2-security` et aux tests de non-régression exécutés.
+`PASS` est limité à l'exigence vérifiée ; `PARTIAL` et `LIMITED` signalent les limites locales.
+
+| Exigence | Statut V2 | Justification et preuve |
+|---|---|---|
+| 1.2.1 | `PASS` | Rendu de la charge XSS en texte, sans élément HTML actif ; `captures/V2-LAB-05_xss_escaped_no_alert.png` |
+| 1.3.1 | `NOT APPLICABLE` | Aucun éditeur HTML riche n'est exposé ; description traitée comme texte |
+| 2.2.1 | `PASS` | Bornes/types stricts et réponses `422` ; suite backend et Schemathesis V2 |
+| 2.2.2 | `PASS` | Validation et autorisation dans les services backend ; `v2_validation_summary.md` |
+| 3.4.1 | `LIMITED` | HSTS non applicable à l'instance HTTP locale ; HTTPS de production hors périmètre |
+| 3.4.2 | `PASS` | Origine inconnue refusée `400`, CORS issu de la liste blanche |
+| 6.3.1 | `PASS` | Limitation des tentatives et journalisation couvertes par les tests d'intégration |
+| 6.3.2 | `PARTIAL` | `.env` ignoré et placeholders utilisés ; aucun coffre-fort de secrets dans ce laboratoire local |
+| 7.2.1 | `PASS` | Signature JWT vérifiée ; jeton altéré rejeté `401` |
+| 7.4.1 | `PASS` | Révocation et réutilisation après logout couvertes par les tests |
+| 8.1.1 | `PASS` | Règles propriétaire/ADMIN documentées et vérifiées |
+| 8.2.1 | `PASS` | USER refusé sur les routes ADMIN, capture `V2-LAB-03_user_admin_denied.png` |
+| 8.2.2 | `PASS` | Lecture, écriture, suppression et téléchargement inter-utilisateurs refusés |
+| 8.3.1 | `PASS` | Contrôles appliqués côté service, indépendamment du frontend |
+| 9.1.1 | `PASS` | Signature altérée rejetée `401` |
+| 9.1.2 | `PASS` | `alg:none`, algorithmes non autorisés et confusion de rôle refusés |
+| 9.2.1 | `PASS` | `exp`/`iat` et durée de validité vérifiés dans les tests JWT |
+| 9.2.3 | `PASS` | `aud` et `iss` imposés et vérifiés |
+| 13.3.1 | `PARTIAL` | Secrets non suivis et `.env.example` assaini ; coffre-fort externe hors périmètre |
+| 16.3.1 | `PASS` | Succès/échecs d'authentification journalisés et testés |
+| 16.5.1 | `PASS` | Erreurs génériques avec `request_id`, absence de traceback ; `V2-LAB-08_actuator_removed_404.png` |
+
+Cette validation porte sur les exigences sélectionnées pour le laboratoire et ne permet pas de
+conclure à la conformité complète ASVS de l'application.

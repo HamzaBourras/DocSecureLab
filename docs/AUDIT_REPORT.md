@@ -1,8 +1,7 @@
 # Rapport technique et méthodologie d'audit — DocSecure Lab
 
-> **État : Phase 4 — campagne locale en cours.** Les résultats ci-dessous correspondent à des
-> vérifications reproduites sur la V1 locale et à des preuves assainies. La correction V2 et la
-> Phase 5 ne sont pas commencées.
+> **État : Phase 6 terminée, Phase 7 en cours.** Ce document conserve les résultats historiques de
+> la V1 et ajoute la validation V2, la comparaison avant/après et les preuves post-correction.
 
 ## 1. Informations générales
 
@@ -12,7 +11,7 @@
 | Module | Sécurité des applications — Master SDIA, ENSET Mohammedia |
 | Version préparée | V1 intentionnellement vulnérable, branche `audit/v1-vulnerable` |
 | Référence Git | Commit `6aeec0f1397ab270820e717853ddda9ddae90085`, tag `v1.0-vulnerable` |
-| Version corrigée | V2 prévue, branche/tag dédiés à créer après l'audit |
+| Version corrigée | V2 intégrée sur `fix/v2-security`, commits `e99d12f` et `7d2cddd` |
 | Environnement | Local uniquement — `http://127.0.0.1:13000` (frontend), `http://127.0.0.1:18000` (API) |
 | Référentiels | OWASP Top 10:2025, OWASP API Security Top 10:2023, OWASP WSTG, OWASP ASVS 5.0 |
 | Données | Comptes et documents fictifs définis localement par `.env` |
@@ -46,7 +45,8 @@ des preuves de la Phase 4 prévue par le présent rapport.
 - SPA React servie par Nginx sur `127.0.0.1:13000` ;
 - API FastAPI/Uvicorn sur `127.0.0.1:18000` ;
 - PostgreSQL 16 accessible uniquement depuis le réseau Docker interne ;
-- routes d'authentification, documents, administration et endpoints `/actuator/*` de la V1 ;
+- routes d'authentification, documents, administration et endpoints `/actuator/*` de la V1 ; les
+  endpoints actuator sont supprimés dans la V2 ;
 - code source et configuration nécessaires aux analyses Semgrep et ASVS.
 
 ### 3.3 Exclusions et interdictions
@@ -97,10 +97,9 @@ doit être ajoutée sans décision explicite et justification.
 La modélisation STRIDE détaillée se trouve dans [`docs/THREAT_MODEL.md`](THREAT_MODEL.md). Elle
 couvre les actifs, les flux, les frontières de confiance, les menaces et les contrôles existants.
 
-La matrice ASVS 5.0 se trouve dans [`docs/ASVS_MATRIX.md`](ASVS_MATRIX.md). Les statuts de
-préparation Phase 3 restent `NOT TESTED` pour les vérifications qui nécessitent une preuve de
-Phase 4 ; les tests unitaires ou validations précédemment documentés sont conservés comme
-références, sans être transformés en preuve d'audit offensif.
+La matrice ASVS 5.0 se trouve dans [`docs/ASVS_MATRIX.md`](ASVS_MATRIX.md). Elle sépare le
+statut historique de préparation Phase 3 des résultats réellement mesurés en Phase 4. Les
+exigences encore non couvertes restent explicitement `NOT TESTED`.
 
 ## 7. Incohérences documentaires relevées
 
@@ -111,19 +110,20 @@ références, sans être transformés en preuve d'audit offensif.
    `docs/lab/V1_VALIDATION_REPORT.md` décrivent la V1 comme implémentée et validée.
 3. Le rapport de validation cite le commit `07f65cd` comme commit de code validé, alors que la
    branche actuelle est au commit `6aeec0f` de finalisation documentaire.
-4. Le rapport de validation annonce 8/8 `CONFIRMED`, mais les dossiers `docs/evidence/*` ne
-   contiennent pas encore de preuves formelles, seulement des `.gitkeep`.
+4. Le rapport de validation annonce 8/8 `CONFIRMED` ; cette campagne Phase 4 a maintenant ajouté
+   les preuves API, les rapports d'outils et les captures GUI correspondantes.
 
 Ces écarts sont signalés, pas masqués. Les résultats de Phase 4 devront être établis à partir du
 code et de l'environnement réellement utilisés, avec des preuves nouvellement collectées.
 
-## 8. Validation de Phase 3
+## 8. Validation historique de Phase 3
 
 - branche documentaire créée : `docs/phase3-audit-report` ;
 - référence V1 vérifiée : `audit/v1-vulnerable`, commit `6aeec0f`, tag `v1.0-vulnerable` ;
 - documentation de référence et code des composants sensibles consultés ;
 - contrat OpenAPI local consulté en lecture seule ;
-- aucun scan Burp/ZAP/Semgrep/Schemathesis exécuté dans cette phase ;
+- aucun scan Burp/ZAP/Semgrep/Schemathesis n'avait été exécuté pendant la Phase 3 ; les résultats
+  de la campagne sont consignés en section 9 ;
 - aucun fichier de code, configuration Docker ou schéma de base modifié par la Phase 3 ;
 - les modifications locales applicatives préexistantes restent séparées et non commitées.
 
@@ -131,7 +131,7 @@ code et de l'environnement réellement utilisés, avec des preuves nouvellement 
 
 ### 9.1 Référence et état de l'environnement
 
-- branche documentaire auditée : `docs/phase3-audit-report` ;
+- branche documentaire auditée : `docs/phase4-audit` ;
 - référence de code V1 : commit `6aeec0f1397ab270820e717853ddda9ddae90085`, tag
   `v1.0-vulnerable` ;
 - services Docker : backend, base PostgreSQL et frontend opérationnels et sains ;
@@ -151,7 +151,7 @@ restent hors du commit de code V1 et n'ont pas été modifiées pendant cette ca
 | LAB-02 | `CONFIRMED` | Modification et suppression inter-utilisateurs autorisées | `docs/evidence/api/LAB-02_cross_owner_write_delete.txt` |
 | LAB-03 | `CONFIRMED` | USER accède aux routes admin, s'auto-élève et désactive un compte | `docs/evidence/api/LAB-03_vertical_privilege_escalation.txt` |
 | LAB-04 | `CONFIRMED` | La recherche injectée retourne les documents d'autres propriétaires | `docs/evidence/api/LAB-04_sql_injection.txt` |
-| LAB-05 | `POTENTIAL` | HTML stocké et restitué brut par l'API ; exécution navigateur non démontrée | `docs/evidence/api/LAB-05_stored_xss_api.txt` |
+| LAB-05 | `CONFIRMED` | HTML stocké et restitué brut ; exécution `onerror` observée dans le navigateur | `docs/evidence/api/LAB-05_stored_xss_api.txt`, `captures/LAB-05_browser_stored_xss_alert.png` |
 | LAB-06 | `CONFIRMED` | `Access-Control-Allow-Origin: *` et méthodes sensibles autorisées en préflight | `docs/evidence/api/LAB-06_cors_headers.txt` |
 | LAB-07 | `CONFIRMED` | Signature altérée et jeton `alg:none` acceptés | `docs/evidence/api/LAB-07_jwt_validation.txt` |
 | LAB-08 | `CONFIRMED` | Actuator anonyme et traceback exposé sur erreur contrôlée | `docs/evidence/api/LAB-08_information_disclosure.txt` |
@@ -159,44 +159,80 @@ restent hors du commit de code V1 et n'ont pas été modifiées pendant cette ca
 Les détails, les limites et les responsables sont tenus dans
 [`docs/AUDIT_FINDINGS_REGISTER.md`](AUDIT_FINDINGS_REGISTER.md).
 
-### 9.3 Outils demandés et disponibilité
+### 9.3 Outils demandés et résultats
 
 | Outil | Résultat | Preuve / limite |
 |---|---|---|
-| Burp Suite Community | `NOT TESTED` | Installation détectée, mais aucune fenêtre exploitable ; `docs/evidence/burp/burp_phase4_not_tested.txt` |
-| OWASP ZAP | `NOT TESTED` | Image Docker indisponible avant interruption du téléchargement ; `docs/evidence/zap/zap_phase4_not_tested.txt` |
-| Semgrep | `NOT TESTED` | Commande Docker tentée, image indisponible avant résultat ; `docs/evidence/semgrep/semgrep_phase4_not_tested.txt` |
-| Schemathesis | `NOT TESTED` | Binaire absent de l'environnement local ; `docs/evidence/schemathesis/schemathesis_phase4_not_tested.txt` |
+| Burp Suite Community | `EXECUTED` | Tests manuels LAB-01 à LAB-08 ; notes et captures sous `docs/evidence/burp/` et `captures/` |
+| OWASP ZAP | `EXECUTED` | Baseline, full scan, API scan et GUI ; rapports sous `docs/evidence/zap/`, captures LAB-11 à LAB-13 |
+| Semgrep | `EXECUTED` | V1 : 40 fichiers et 4 findings bloquants ; V2 : 0 finding bloquant sur 39 fichiers et 156 règles |
+| Schemathesis | `EXECUTED` | 206 cas non authentifiés puis 437 cas authentifiés ; rapports JUnit/JSON et capture LAB-10 |
 | API directe locale | Exécutée | Preuves assainies dans `docs/evidence/api/` |
 
-Aucune conclusion n'est déduite d'un outil marqué `NOT TESTED`. Les confirmations du registre
-reposent sur les reproductions API manuelles et la revue du comportement observé.
+Les résultats automatisés ont été relus et corrélés aux reproductions manuelles. Une alerte ZAP,
+un finding Semgrep ou un échec Schemathesis n'est pas ajouté automatiquement comme nouvelle
+vulnérabilité : il renforce ou signale une limite d'un scénario existant.
+
+#### Résumé des résultats automatisés
+
+- **Semgrep** : wildcard CORS, construction SQL dynamique et décodage JWT non vérifié ; les
+  résultats se recoupent avec LAB-04, LAB-06 et LAB-07.
+- **Schemathesis** : erreurs 500 sur entrées invalides, statuts non documentés et deux violations
+  de schéma ; ces écarts sont conservés dans les rapports et rapprochés de LAB-04/LAB-08.
+- **ZAP** : alertes CSP/en-têtes, HTTP-only et commentaire suspect côté frontend ; l'API scan a
+  relevé l'absence de `Cross-Origin-Resource-Policy` sur cinq routes. Les rapports complets sont
+  dans `docs/evidence/zap/`.
 
 ### 9.4 Mise à jour ASVS
 
 La matrice [`docs/ASVS_MATRIX.md`](ASVS_MATRIX.md) conserve les vérifications non couvertes et
 relie les preuves Phase 4 aux exigences démontrées en échec. Les écarts directement établis sont
-notamment : CORS (`3.4.2`), contrôle de fonction et d'objet (`8.2.1`, `8.2.2`), signature et
-algorithme JWT (`9.1.1`, `9.1.2`), audience (`9.2.3`) et absence de traceback (`16.5.1`). Aucun
-statut `PASS` global n'est déclaré pour la V1.
+notamment : XSS (`1.2.1`, `1.3.1`), validation d'entrées (`2.2.1`, `2.2.2`), CORS (`3.4.2`),
+contrôle de fonction et d'objet (`8.2.1`, `8.2.2`), signature et algorithme JWT (`9.1.1`,
+`9.1.2`), audience (`9.2.3`) et absence de traceback (`16.5.1`). Aucun statut `PASS` global
+n'est déclaré pour la V1.
 
-## 10. Éléments à compléter avant la fin de la Phase 4
+## 10. Remédiation V2 et non-régression — Phase 6
 
-- lancer les outils disponibles uniquement contre les URL locales ;
-- réaliser les étapes GUI de Burp Suite et OWASP ZAP avec l'opérateur humain si nécessaire ;
-- exécuter Semgrep et Schemathesis avec des profils non destructifs ;
-- reproduire manuellement chaque alerte et classer `CONFIRMED`, `POTENTIAL` ou `FALSE POSITIVE` ;
-- déposer des preuves assainies dans `docs/evidence/` ;
-- compléter l'observation navigateur de LAB-05 et les éventuelles preuves GUI si les outils sont
-  rendus disponibles ;
-- compléter les fiches de vulnérabilités et les statuts ASVS restant non testés ;
-- ne pas commencer la correction V2 avant la fin de la Phase 4/5.
+Les corrections des huit scénarios ont été intégrées sur `fix/v2-security`. Les branches dédiées
+`fix/v2-lab01-idor` à `fix/v2-lab08-information-disclosure` conservent la traçabilité par
+vulnérabilité et pointent vers l'état corrigé final.
 
-## 11. Annexes
+| Scénario | Correction | Résultat V2 |
+|---|---|---|
+| LAB-01 | Contrôle de propriété sur lecture/téléchargement | `403` pour un autre USER |
+| LAB-02 | Contrôle de propriété sur modification/suppression | `403` / `403` |
+| LAB-03 | Contrôle de rôle ADMIN côté backend et auto-protection | USER `403`, auto-actions refusées |
+| LAB-04 | Requête SQL paramétrée et recherche échappée/bornée | aucun document tiers |
+| LAB-05 | Rendu React en texte, CSP sans `unsafe-inline` | payload affiché sans exécution |
+| LAB-06 | CORS strict issu de la liste blanche | origine hostile refusée `400` |
+| LAB-07 | Algorithme, signature, exp, issuer et audience vérifiés | jeton altéré `401` |
+| LAB-08 | Actuator supprimé, erreurs génériques et bornes d'entrée | `404` / `422` sans traceback |
+
+La suite V2 a produit `44 passed, 8 deselected` côté backend, un build frontend Docker réussi,
+0 finding Semgrep bloquant et des campagnes Schemathesis entièrement réussies pour les profils
+non authentifié, USER et ADMIN. Le tableau détaillé se trouve dans
+[`docs/evidence/v2/v2_before_after_matrix.md`](evidence/v2/v2_before_after_matrix.md).
+
+OWASP ZAP a également terminé un balayage actif post-correction à 100 % avec `New Alerts: 0`.
+
+## 11. Éléments restant avant la remise finale
+
+- relire les captures avant diffusion et vérifier qu'aucun jeton ou mot de passe n'est visible ;
+- exporter ce rapport et ses annexes en PDF, après validation de la mise en page ;
+- transmettre à Claude le paquet `claude_report_inputs/` avec le sujet, les sources Markdown, les
+  preuves et les captures V1/V2 ;
+- compiler le rapport LaTeX et vérifier les renvois d'images, tableaux et annexes ;
+- compléter uniquement les exigences ASVS encore marquées `NOT TESTED` si le sujet l'exige ;
+- préparer la démonstration V1/V2 et la présentation, qui ne font pas partie de ce rapport technique.
+
+## 12. Annexes
 
 - `docs/AUDIT_METHODOLOGY.md` — méthodologie détaillée ;
 - `docs/AUDIT_FINDINGS_REGISTER.md` — registre initial des huit constatations ;
 - `docs/SECURITY_SCENARIOS.md` — scénarios et critères de reproduction ;
 - `docs/lab/V1_VULNERABILITY_PLAN.md` — causes techniques et corrections attendues ;
 - `docs/lab/V1_VALIDATION_REPORT.md` — résultats documentés d'une campagne antérieure ;
-- `docs/evidence/` — preuves à collecter et à assainir.
+- `docs/evidence/` — preuves V1, V2 et rapports d'outils assainis.
+- `docs/evidence/v2/v2_validation_summary.md` — synthèse de non-régression V2.
+- `docs/evidence/v2/v2_before_after_matrix.md` — tableau avant/après par vulnérabilité.

@@ -12,6 +12,10 @@ ils ne constituent pas des preuves.
 | `schemathesis/` | Rapports JUnit/HTML et synthèse des erreurs détectées. |
 | `asvs/` | Éléments de preuve associés aux exigences ASVS 5.0. |
 | `api/` | Vérifications API directes locales, avec réponses expurgées et sans prétention d'utilisation d'un outil proxy. |
+| `v2/` | Validation des corrections, tableau avant/après, captures GUI V2 et preuves de non-régression. |
+
+Les captures GUI nommées `LAB-00` à `LAB-13` sont regroupées dans `captures/` à la racine du
+projet et sont référencées par le rapport technique.
 
 ## Règles de conservation
 
@@ -23,6 +27,11 @@ ils ne constituent pas des preuves.
 - ne pas qualifier une vulnérabilité sur la seule base d'une alerte automatique ;
 - utiliser une convention telle que `LAB-XX_<outil>_<description>_<date>.<ext>`.
 
-**État Phase 4 :** les preuves API assainies et les notes de disponibilité des outils sont déposées.
-Les rapports Burp/ZAP/Semgrep/Schemathesis complets ne sont pas déclarés lorsque l'outil n'a pas
-produit de résultat. Le rapport de validation V1 reste une référence documentaire distincte.
+**État Phase 4 :** la campagne locale Burp, OWASP ZAP, Semgrep et Schemathesis est exécutée.
+Les rapports, synthèses et captures sont liés depuis le rapport technique. Les alertes automatiques
+restent des signaux jusqu'à leur corrélation avec une reproduction manuelle. Le rapport de
+validation V1 reste une référence documentaire distincte.
+
+**État V2 :** les corrections LAB-01 à LAB-08 ont été intégrées sur `fix/v2-security`, testées
+avec la suite backend/frontend et rejouées avec les contrôles smoke. Les captures V2 et la preuve
+ZAP post-correction sont référencées dans `v2/`.
