@@ -56,5 +56,5 @@ warn_unused_ignores = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q -m 'not v1_lab'"
 markers = ["v1_lab: test de vulnérabilité intentionnelle de la version V1"]

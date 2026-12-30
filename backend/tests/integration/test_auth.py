@@ -141,7 +141,7 @@ def test_login_is_rate_limited(client: TestClient) -> None:
 
 
 def test_invalid_and_forged_jwts_are_rejected(client: TestClient) -> None:
-    """V1 LAB-07 : jetons forgés/expirés acceptés ; contrôles structurels conservés."""
+    """V2 : les jetons forgés, expirés ou mal paramétrés sont rejetés."""
     settings = get_settings()
     user, token = create_user_session(client, "erin@lab.test", "erin_test")
     user_id = int(user["id"])
@@ -154,8 +154,7 @@ def test_invalid_and_forged_jwts_are_rejected(client: TestClient) -> None:
 
     header, body, signature = token.split(".")
     tampered = f"{header}.{body}.{'A' * len(signature)}"
-    # V1 LAB-07 : signature altérée acceptée.
-    assert client.get("/api/auth/me", headers=auth_headers(tampered)).status_code == 200
+    assert client.get("/api/auth/me", headers=auth_headers(tampered)).status_code == 401
 
     now = datetime.now(UTC)
 
@@ -183,10 +182,9 @@ def test_invalid_and_forged_jwts_are_rejected(client: TestClient) -> None:
     missing_exp = encode({"exp": None})
     forged_admin_role = encode({"role": "ADMIN"})
 
-    # V1 LAB-07 : exp, aud et iss ne sont plus vérifiés.
     for accepted_token in (expired, wrong_aud, wrong_iss):
         response = client.get("/api/auth/me", headers=auth_headers(accepted_token))
-        assert response.status_code == 200
+        assert response.status_code == 401
 
     # Le typage de exp reste contrôlé.
     assert client.get("/api/auth/me", headers=auth_headers(missing_exp)).status_code == 401
@@ -198,7 +196,6 @@ def test_invalid_and_forged_jwts_are_rejected(client: TestClient) -> None:
     )
     assert admin_attempt.status_code == 401
 
-    # V1 LAB-07 : algorithme "none" accepté.
     payload = jwt.decode(
         token,
         settings.jwt_secret,
@@ -207,7 +204,7 @@ def test_invalid_and_forged_jwts_are_rejected(client: TestClient) -> None:
         issuer=settings.jwt_issuer,
     )
     alg_none = jwt.encode(payload, key="", algorithm="none")
-    assert client.get("/api/auth/me", headers=auth_headers(alg_none)).status_code == 200
+    assert client.get("/api/auth/me", headers=auth_headers(alg_none)).status_code == 401
 
 
 def test_profile_update_and_uniqueness(client: TestClient) -> None:

@@ -207,14 +207,7 @@ export function DocumentDetailPage() {
         <dl className="meta-grid">
           <div>
             <dt>Description</dt>
-            <dd>
-              {document.description ? (
-                // V1 LAB-05 : injection HTML volontaire (XSS stocké).
-                <span dangerouslySetInnerHTML={{ __html: document.description }} />
-              ) : (
-                '—'
-              )}
-            </dd>
+            <dd>{document.description || '—'}</dd>
           </div>
           <div>
             <dt>Fichier</dt>

@@ -64,7 +64,7 @@ def test_create_list_read_and_internal_storage(client: TestClient) -> None:
 
 
 def test_ownership_and_admin_read_only_rules(client: TestClient) -> None:
-    """Comportement V1 : LAB-01/LAB-02 autorisent l'accès croisé, le reste est conservé."""
+    """V2 : les documents restent protégés par propriétaire et rôle."""
     _, token_a = create_user_session(client, "owner.a@lab.test", "owner_a")
     _, token_b = create_user_session(client, "owner.b@lab.test", "owner_b")
     create_user_session(client, "admin@lab.test", "admin_user")
@@ -78,19 +78,16 @@ def test_ownership_and_admin_read_only_rules(client: TestClient) -> None:
     doc_a_admin_delete = create_document(client, token_a, title="Document A admin").json()
     doc_a_admin_delete_id = int(doc_a_admin_delete["id"])
 
-    # V1 LAB-01 : B peut lire les métadonnées du document de A (IDOR/BOLA intentionnel).
     assert (
-        client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_b)).status_code == 200
+        client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_b)).status_code == 403
     )
-    # V1 LAB-02 : B peut modifier et supprimer les documents de A (escalade horizontale).
     hijacked = update_document(client, token_b, doc_a_id, data={"title": "Piraté par B"})
-    assert hijacked.status_code == 200
-    assert hijacked.json()["title"] == "Piraté par B"
+    assert hijacked.status_code == 403
     assert (
         client.delete(
             f"/api/documents/{doc_a_delete_id}", headers=auth_headers(token_b)
         ).status_code
-        == 204
+        == 403
     )
     # Le téléchargement reste protégé (hors périmètre de LAB-01/LAB-02).
     assert (
@@ -98,7 +95,7 @@ def test_ownership_and_admin_read_only_rules(client: TestClient) -> None:
         == 403
     )
 
-    # ADMIN peut lire et télécharger ; en V1 il peut aussi modifier/supprimer (LAB-02).
+    # ADMIN peut lire et télécharger, mais ne peut pas modifier/supprimer le document d'autrui.
     assert (
         client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_admin)).status_code
         == 200
@@ -111,24 +108,24 @@ def test_ownership_and_admin_read_only_rules(client: TestClient) -> None:
     )
     assert (
         update_document(client, token_admin, doc_a_id, data={"title": "Admin edit"}).status_code
-        == 200
+        == 403
     )
     assert (
         client.delete(
             f"/api/documents/{doc_a_admin_delete_id}", headers=auth_headers(token_admin)
         ).status_code
-        == 204
+        == 403
     )
 
     after_attempts = client.get(f"/api/documents/{doc_a_id}", headers=auth_headers(token_a))
     assert after_attempts.status_code == 200
-    assert after_attempts.json()["title"] == "Admin edit"
+    assert after_attempts.json()["title"] == "Document A"
 
     # La liste ADMIN inclut tous les documents.
     admin_list = client.get("/api/documents", headers=auth_headers(token_admin))
     assert admin_list.status_code == 200
     assert doc_a_id in [item["id"] for item in admin_list.json()]
-    assert doc_a_delete_id not in [item["id"] for item in admin_list.json()]
+    assert doc_a_delete_id in [item["id"] for item in admin_list.json()]
 
     # ADMIN peut gérer ses propres documents.
     admin_doc = create_document(client, token_admin, title="Document admin")
@@ -309,7 +306,7 @@ def test_upload_validation_rules(client: TestClient) -> None:
 
 
 def test_search_is_parameterized_and_scoped(client: TestClient) -> None:
-    """V1 LAB-04 : la recherche normale reste filtrée mais l'injection SQL expose tout."""
+    """V2 : la recherche reste paramétrée et limitée aux documents accessibles."""
     _, token_a = create_user_session(client, "search.a@lab.test", "search_a")
     _, token_b = create_user_session(client, "search.b@lab.test", "search_b")
     create_user_session(client, "search.admin@lab.test", "search_admin")
@@ -344,23 +341,21 @@ def test_search_is_parameterized_and_scoped(client: TestClient) -> None:
     assert result_admin.status_code == 200
     assert {item["title"] for item in result_admin.json()} == {"Contrat alpha", "Contrat beta"}
 
-    # V1 LAB-04 : la charge neutralise la portée et retourne les documents d'autres comptes.
     injection = client.get(
         "/api/documents/search",
         params={"q": "' OR '1'='1"},
         headers=auth_headers(token_a),
     )
     assert injection.status_code == 200
-    assert {item["title"] for item in injection.json()} >= {"Contrat alpha", "Contrat beta"}
+    assert "Contrat beta" not in {item["title"] for item in injection.json()}
 
-    # V1 LAB-04 : le joker SQL brut ``%`` n'est plus échappé et expose aussi d'autres comptes.
     wildcard = client.get(
         "/api/documents/search",
         params={"q": "%"},
         headers=auth_headers(token_a),
     )
     assert wildcard.status_code == 200
-    assert "Contrat beta" in {item["title"] for item in wildcard.json()}
+    assert "Contrat beta" not in {item["title"] for item in wildcard.json()}
 
     blank = client.get(
         "/api/documents/search",

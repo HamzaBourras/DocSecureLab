@@ -18,7 +18,6 @@ from app.services.document_service import (
     create_document,
     delete_document,
     get_document,
-    get_document_v1_unrestricted,
     list_documents,
     search_documents,
     update_document,
@@ -87,14 +86,12 @@ def search_documents_route(
     summary="Consulter un document",
 )
 def read_document_route(
-    document_id: str,
+    document_id: int,
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Document:
-    """Retourne les métadonnées d'un document (V1 LAB-01/LAB-08)."""
-    # V1 LAB-08 : identifiant non validé -> ValueError non gérée et réponse 500 détaillée.
-    parsed_id = int(document_id)
-    return get_document_v1_unrestricted(db, parsed_id)
+    """Retourne les métadonnées d'un document accessible."""
+    return get_document(db, current.user, document_id)
 
 
 @router.put(

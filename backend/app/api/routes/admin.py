@@ -7,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import require_admin
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.admin import ActivationUpdateRequest, AdminStats, RoleUpdateRequest
@@ -19,11 +19,10 @@ from app.services.admin_service import (
     update_user_role,
 )
 
-# V1 LAB-03 : seule l'authentification est exigée ; le rôle ADMIN n'est plus contrôlé.
 router = APIRouter(
     prefix="/admin",
     tags=["admin"],
-    dependencies=[Depends(get_current_user)],
+    dependencies=[Depends(require_admin)],
 )
 
 
@@ -41,11 +40,11 @@ def list_users_route(db: Annotated[Session, Depends(get_db)]) -> list[User]:
 def update_role_route(
     user_id: int,
     data: RoleUpdateRequest,
-    actor: Annotated[User, Depends(get_current_user)],
+    admin: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
-    """Modifie le rôle d'un utilisateur (V1 LAB-03 : aucun contrôle de rôle)."""
-    return update_user_role(db, actor, user_id, data.role)
+    """Modifie le rôle d'un autre utilisateur."""
+    return update_user_role(db, admin, user_id, data.role)
 
 
 @router.patch(
@@ -56,11 +55,11 @@ def update_role_route(
 def update_activation_route(
     user_id: int,
     data: ActivationUpdateRequest,
-    actor: Annotated[User, Depends(get_current_user)],
+    admin: Annotated[User, Depends(require_admin)],
     db: Annotated[Session, Depends(get_db)],
 ) -> User:
-    """Active ou désactive un compte (V1 LAB-03 : aucun contrôle de rôle)."""
-    return update_user_activation(db, actor, user_id, data.is_active)
+    """Active ou désactive un autre compte utilisateur."""
+    return update_user_activation(db, admin, user_id, data.is_active)
 
 
 @router.get("/stats", response_model=AdminStats, summary="Statistiques globales")

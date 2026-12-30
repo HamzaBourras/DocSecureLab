@@ -7,8 +7,8 @@ import { renderApp } from '../test/renderApp'
 
 const XSS_PAYLOAD = '<img src=x onerror="window.__docsecureXss=1">'
 
-describe('V1 LAB-05 — XSS stocké via la description', () => {
-  it('injecte la description HTML brute dans la page de détail', async () => {
+describe('V2 LAB-05 — rendu sûr de la description', () => {
+  it('affiche la description comme texte dans la page de détail', async () => {
     const document = makeDocument({ id: 10, description: XSS_PAYLOAD })
     installFetchMock([
       { method: 'GET', path: '/api/auth/me', handler: () => jsonResponse(makeUser()) },
@@ -21,14 +21,11 @@ describe('V1 LAB-05 — XSS stocké via la description', () => {
       await screen.findByRole('heading', { level: 1, name: 'Contrat fictif' }),
     ).toBeInTheDocument()
 
-    const injected = window.document.querySelector('dd img')
-    expect(injected).not.toBeNull()
-    expect(injected?.getAttribute('src')).toBe('x')
-    expect(injected?.getAttribute('onerror')).toBe('window.__docsecureXss=1')
-    expect(window.document.querySelector('dd')?.textContent).toBe('')
+    expect(window.document.querySelector('dd img')).toBeNull()
+    expect(window.document.querySelector('dd')?.textContent).toBe(XSS_PAYLOAD)
   })
 
-  it('injecte la description HTML brute dans la liste des documents', async () => {
+  it('affiche la description comme texte dans la liste des documents', async () => {
     const document = makeDocument({ id: 11, description: XSS_PAYLOAD })
     installFetchMock([
       {
@@ -46,13 +43,13 @@ describe('V1 LAB-05 — XSS stocké via la description', () => {
     renderApp('/documents', { token: 'admin-token' })
 
     expect(await screen.findByText('Contrat fictif')).toBeInTheDocument()
-    const injected = window.document.querySelector('.cell-subtitle img')
-    expect(injected).not.toBeNull()
-    expect(injected?.getAttribute('onerror')).toBe('window.__docsecureXss=1')
+    expect(window.document.querySelector('.cell-subtitle img')).toBeNull()
+    expect(window.document.querySelector('.cell-subtitle')?.textContent).toBe(XSS_PAYLOAD)
   })
 
-  it("expose une CSP Nginx autorisant les scripts inline ('unsafe-inline')", () => {
-    expect(nginxConf).toContain("script-src 'self' 'unsafe-inline'")
+  it('expose une CSP Nginx sans scripts inline', () => {
+    expect(nginxConf).toContain("script-src 'self'")
+    expect(nginxConf).not.toContain("script-src 'self' 'unsafe-inline'")
     expect(nginxConf).toContain('Content-Security-Policy')
   })
 })

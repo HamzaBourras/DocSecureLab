@@ -258,11 +258,7 @@ export function DocumentsPage() {
                             {document.title}
                           </Link>
                           {document.description ? (
-                            // V1 LAB-05 : injection HTML volontaire (XSS stocké).
-                            <span
-                              className="cell-subtitle"
-                              dangerouslySetInnerHTML={{ __html: document.description }}
-                            />
+                            <span className="cell-subtitle">{document.description}</span>
                           ) : null}
                         </td>
                         <td>

@@ -22,8 +22,8 @@ def _setup_admin(client: TestClient) -> str:
     return token_for(client, "admin@lab.test")
 
 
-def test_admin_routes_v1_require_authentication_only(client: TestClient) -> None:
-    """V1 LAB-03 : l'anonyme reste refusé (401) mais un USER accède aux routes admin."""
+def test_admin_routes_require_admin_role(client: TestClient) -> None:
+    """V2 : les routes d'administration refusent un USER authentifié."""
     _, token_user = create_user_session(client, "user@lab.test", "user_test")
     token_admin = _setup_admin(client)
 
@@ -37,12 +37,10 @@ def test_admin_routes_v1_require_authentication_only(client: TestClient) -> None
         request_kwargs = {"json": body} if body is not None else {}
         anonymous = getattr(client, method)(path, **request_kwargs)
         assert anonymous.status_code == 401, (method, path, anonymous.text)
-        # V1 LAB-03 : un USER authentifié n'est plus bloqué par un 403.
         user_call = getattr(client, method)(
             path, headers=auth_headers(token_user), **request_kwargs
         )
-        expected = 200 if method == "get" else 404
-        assert user_call.status_code == expected, (method, path, user_call.text)
+        assert user_call.status_code == 403, (method, path, user_call.text)
 
     assert client.get("/api/admin/users", headers=auth_headers(token_admin)).status_code == 200
     assert client.get("/api/admin/stats", headers=auth_headers(token_admin)).status_code == 200
@@ -108,9 +106,6 @@ def test_admin_activation_flow_and_self_protections(client: TestClient) -> None:
     admin_me = client.get("/api/auth/me", headers=auth_headers(token_admin)).json()
     admin_id = int(admin_me["id"])
 
-    # V1 LAB-03 : les garde-fous d'auto-modification (400) sont retirés ; l'escalade
-    # verticale et l'auto-désactivation sont couvertes par test_v1_lab03.
-
     deactivated = client.patch(
         f"/api/admin/users/{user_b_id}/activation",
         headers=auth_headers(token_admin),
@@ -134,6 +129,13 @@ def test_admin_activation_flow_and_self_protections(client: TestClient) -> None:
     assert reactivated.json()["is_active"] is True
     assert client.get("/api/auth/me", headers=auth_headers(token_b)).status_code == 200
 
+    self_role_change = client.patch(
+        f"/api/admin/users/{admin_id}/role",
+        headers=auth_headers(token_admin),
+        json={"role": "USER"},
+    )
+    assert self_role_change.status_code == 400
+
     missing = client.patch(
         "/api/admin/users/99999/activation",
         headers=auth_headers(token_admin),
@@ -141,15 +143,13 @@ def test_admin_activation_flow_and_self_protections(client: TestClient) -> None:
     )
     assert missing.status_code == 404
 
-    # V1 LAB-03 : un administrateur peut désormais désactiver son propre compte.
     self_deactivate = client.patch(
         f"/api/admin/users/{admin_id}/activation",
         headers=auth_headers(token_admin),
         json={"is_active": False},
     )
-    assert self_deactivate.status_code == 200
-    assert self_deactivate.json()["is_active"] is False
-    assert client.get("/api/auth/me", headers=auth_headers(token_admin)).status_code == 401
+    assert self_deactivate.status_code == 400
+    assert client.get("/api/auth/me", headers=auth_headers(token_admin)).status_code == 200
 
 
 def test_admin_stats_reflect_database(client: TestClient) -> None:
@@ -184,5 +184,4 @@ def test_registration_never_allows_role_escalation(client: TestClient) -> None:
     assert response.status_code == 201
     assert response.json()["role"] == "USER"
     token = token_for(client, "simple@lab.test")
-    # V1 LAB-03 : l'inscription crée toujours un USER, mais un USER accède aux routes admin.
-    assert client.get("/api/admin/users", headers=auth_headers(token)).status_code == 200
+    assert client.get("/api/admin/users", headers=auth_headers(token)).status_code == 403

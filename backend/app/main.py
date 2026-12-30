@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import traceback
 import uuid
 from collections.abc import Awaitable, Callable
 
@@ -13,7 +12,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from app.api.router import api_router
-from app.api.routes.actuator import router as actuator_router
 from app.api.routes.health import router as health_router
 from app.core.config import get_settings
 from app.services.errors import ServiceError
@@ -52,14 +50,13 @@ async def add_security_headers(
     return response
 
 
-# V1 LAB-06 : politique CORS volontairement permissive (toute origine, méthode, en-tête).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+    expose_headers=["Content-Disposition", "X-Request-ID"],
     max_age=600,
 )
 
@@ -100,22 +97,14 @@ async def handle_validation_error(
 
 @app.exception_handler(Exception)
 async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
-    """V1 LAB-08 : renvoie le message, la trace de pile et le chemin au client."""
+    """Masque les détails techniques et rattache l'erreur à un identifiant de corrélation."""
     request_id = getattr(request.state, "request_id", uuid.uuid4().hex)
     logger.exception("Erreur interne non gérée [request_id=%s]", request_id)
     return JSONResponse(
         status_code=500,
-        content={
-            "detail": f"Erreur interne : {type(exc).__name__}: {exc}",
-            "exception": type(exc).__name__,
-            "message": str(exc),
-            "traceback": traceback.format_exc(),
-            "path": request.url.path,
-            "request_id": request_id,
-        },
+        content={"detail": "Erreur interne du serveur.", "request_id": request_id},
     )
 
 
 app.include_router(health_router)
-app.include_router(actuator_router)
 app.include_router(api_router)

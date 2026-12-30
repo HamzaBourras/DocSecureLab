@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from app.core.config import get_settings
+from tests.integration.helpers import auth_headers, create_user_session
 
 
 def test_health_and_api_security_headers(client: TestClient) -> None:
@@ -21,8 +22,30 @@ def test_health_and_api_security_headers(client: TestClient) -> None:
     assert response.headers["x-request-id"]
 
 
+def test_technical_endpoints_are_not_public_and_errors_are_generic(client: TestClient) -> None:
+    """V2 : les endpoints techniques sont absents et les erreurs n'exposent pas de trace."""
+    actuator = client.get("/actuator/env")
+    assert actuator.status_code == 404
+
+    invalid_id = client.get(
+        "/api/documents/not-an-integer",
+        headers={"Authorization": "Bearer invalid-test-token"},
+    )
+    assert invalid_id.status_code == 401
+
+    # La validation typée doit répondre 422 après authentification, sans erreur interne.
+    _, token = create_user_session(client, "errors@lab.test", "errors_user")
+    invalid_id = client.get(
+        "/api/documents/not-an-integer",
+        headers=auth_headers(token),
+    )
+    assert invalid_id.status_code == 422
+    assert "traceback" not in invalid_id.json()
+    assert "exception" not in invalid_id.json()
+
+
 def test_cors_allows_only_configured_origins(client: TestClient) -> None:
-    """V1 LAB-06 : la liste blanche est remplacée par un wildcard permissif."""
+    """V2 : seule la liste blanche CORS est acceptée."""
     settings = get_settings()
     allowed_origin = settings.cors_origins_list[0]
 
@@ -35,10 +58,9 @@ def test_cors_allows_only_configured_origins(client: TestClient) -> None:
         },
     )
     assert preflight.status_code == 200
-    assert preflight.headers["access-control-allow-origin"] in {"*", allowed_origin}
+    assert preflight.headers["access-control-allow-origin"] == allowed_origin
     assert "access-control-allow-credentials" not in preflight.headers
 
-    # V1 LAB-06 : une origine inconnue est désormais acceptée par le préflight.
     attacker_preflight = client.options(
         "/api/auth/login",
         headers={
@@ -47,16 +69,12 @@ def test_cors_allows_only_configured_origins(client: TestClient) -> None:
             "Access-Control-Request-Headers": "authorization,content-type",
         },
     )
-    assert attacker_preflight.status_code == 200
-    assert attacker_preflight.headers["access-control-allow-origin"] in {
-        "*",
-        "https://attaquant.example",
-    }
-    assert "DELETE" in attacker_preflight.headers["access-control-allow-methods"]
+    assert attacker_preflight.status_code == 400
+    assert "access-control-allow-origin" not in attacker_preflight.headers
 
     simple = client.get(
         "/api/documents",
         headers={"Origin": "https://attaquant.example"},
     )
     assert simple.status_code == 401
-    assert simple.headers["access-control-allow-origin"] in {"*", "https://attaquant.example"}
+    assert "access-control-allow-origin" not in simple.headers

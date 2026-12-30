@@ -46,23 +46,21 @@ def create_access_token(user: User, settings: Settings) -> tuple[str, int]:
 
 
 def decode_access_token(token: str, settings: Settings) -> TokenPayload:
-    """V1 LAB-07 : décode le JWT sans vérifier signature, algorithme ni claims temporels.
-
-    Les contrôles structurels (présence et typage de ``sub``, ``role``, ``jti``, ``exp``)
-    restent appliqués, ainsi que la révocation et la cohérence de rôle dans
-    ``resolve_current_session``.
-    """
-    del settings  # V1 LAB-07 : le secret, l'émetteur et l'audience ne sont plus utilisés.
+    """Valide signature, algorithme, audience, émetteur et claims obligatoires."""
     try:
         claims = jwt.decode(
             token,
+            settings.jwt_secret,
+            algorithms=[settings.jwt_algorithm],
+            audience=settings.jwt_audience,
+            issuer=settings.jwt_issuer,
             options={
                 "require": ["sub", "role", "jti", "iat", "exp", "iss", "aud"],
-                "verify_signature": False,
-                "verify_exp": False,
-                "verify_iat": False,
-                "verify_aud": False,
-                "verify_iss": False,
+                "verify_signature": True,
+                "verify_exp": True,
+                "verify_iat": True,
+                "verify_aud": True,
+                "verify_iss": True,
             },
         )
     except jwt.InvalidTokenError as exc:

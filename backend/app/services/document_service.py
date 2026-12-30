@@ -6,7 +6,7 @@ import logging
 
 from fastapi import UploadFile
 from pydantic import ValidationError
-from sqlalchemy import select, text
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -14,7 +14,10 @@ from app.models.document import Document
 from app.models.user import Role, User
 from app.schemas.document import DocumentCreateData, DocumentUpdateData
 from app.services.errors import NotFoundError, ServiceError
-from app.services.permissions import ensure_document_read_access
+from app.services.permissions import (
+    ensure_document_ownership,
+    ensure_document_read_access,
+)
 from app.services.storage import (
     StoredFile,
     remove_stored_file,
@@ -54,25 +57,25 @@ def search_documents(
     limit: int = 100,
     offset: int = 0,
 ) -> list[Document]:
-    """V1 LAB-04 : recherche SQL concaténée (injection SQL intentionnelle).
-
-    Le terme est interpolé directement dans la requête ; la portée ``owner_id`` n'est pas
-    protégée par des parenthèses et peut être neutralisée par ``' OR '1'='1``.
-    """
+    """Recherche paramétrée dans titre/description, filtrée par propriétaire."""
     term = query.strip()
     if not term:
         raise ServiceError("Le terme de recherche ne peut pas être vide.", status_code=422)
-    if user.role == Role.ADMIN:
-        where_clause = f"(title ILIKE '%{term}%' OR description ILIKE '%{term}%')"
-    else:
-        where_clause = (
-            f"owner_id = {user.id} AND title ILIKE '%{term}%' OR description ILIKE '%{term}%'"
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
+    statement = (
+        select(Document)
+        .where(
+            or_(
+                Document.title.ilike(pattern, escape="\\"),
+                Document.description.ilike(pattern, escape="\\"),
+            )
         )
-    sql = (
-        f"SELECT * FROM documents WHERE {where_clause} "
-        f"ORDER BY created_at DESC, id DESC LIMIT {int(limit)} OFFSET {int(offset)}"
+        .order_by(Document.created_at.desc(), Document.id.desc())
     )
-    statement = select(Document).from_statement(text(sql))
+    if user.role != Role.ADMIN:
+        statement = statement.where(Document.owner_id == user.id)
+    statement = statement.limit(limit).offset(offset)
     return list(db.scalars(statement))
 
 
@@ -82,18 +85,6 @@ def get_document(db: Session, user: User, document_id: int) -> Document:
     if document is None:
         raise NotFoundError("Document introuvable.")
     ensure_document_read_access(user, document)
-    return document
-
-
-def get_document_v1_unrestricted(db: Session, document_id: int) -> Document:
-    """V1 LAB-01 : lecture des métadonnées sans contrôle de propriétaire ni de rôle.
-
-    Vulnérabilité intentionnelle (IDOR/BOLA) limitée à ``GET /api/documents/{id}`` ;
-    le téléchargement continue d'utiliser ``get_document`` (contrôle conservé).
-    """
-    document = db.get(Document, document_id)
-    if document is None:
-        raise NotFoundError("Document introuvable.")
     return document
 
 
@@ -146,7 +137,7 @@ async def update_document(
     document = db.get(Document, document_id)
     if document is None:
         raise NotFoundError("Document introuvable.")
-    # V1 LAB-02 : contrôle de propriété volontairement retiré (escalade horizontale).
+    ensure_document_ownership(user, document)
 
     fields: dict[str, str] = {}
     if title is not None:
@@ -204,7 +195,7 @@ def delete_document(
     document = db.get(Document, document_id)
     if document is None:
         raise NotFoundError("Document introuvable.")
-    # V1 LAB-02 : contrôle de propriété volontairement retiré (escalade horizontale).
+    ensure_document_ownership(user, document)
     file_path = document.file_path
     db.delete(document)
     db.commit()
