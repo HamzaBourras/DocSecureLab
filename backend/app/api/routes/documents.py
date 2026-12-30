@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Path, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -26,14 +26,20 @@ from app.services.errors import NotFoundError
 from app.services.storage import resolve_stored_path
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+DocumentId = Annotated[int, Path(ge=1, le=2_147_483_647)]
 
 
-@router.get("", response_model=list[DocumentRead], summary="Lister les documents")
+@router.get(
+    "",
+    response_model=list[DocumentRead],
+    summary="Lister les documents",
+    responses={401: {"description": "Authentification requise."}},
+)
 def list_documents_route(
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
 ) -> list[Document]:
     """Liste les documents de l'utilisateur (tous en lecture pour un ADMIN)."""
     return list_documents(db, current.user, limit=limit, offset=offset)
@@ -68,13 +74,14 @@ async def create_document_route(
     "/search",
     response_model=list[DocumentRead],
     summary="Rechercher dans les documents accessibles",
+    responses={401: {"description": "Authentification requise."}},
 )
 def search_documents_route(
     q: Annotated[str, Query(min_length=1, max_length=100)],
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=1_000_000)] = 0,
 ) -> list[Document]:
     """Recherche paramétrée dans le titre et la description."""
     return search_documents(db, current.user, q, limit=limit, offset=offset)
@@ -84,9 +91,14 @@ def search_documents_route(
     "/{document_id}",
     response_model=DocumentRead,
     summary="Consulter un document",
+    responses={
+        401: {"description": "Authentification requise."},
+        403: {"description": "Accès interdit."},
+        404: {"description": "Document introuvable."},
+    },
 )
 def read_document_route(
-    document_id: int,
+    document_id: DocumentId,
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
 ) -> Document:
@@ -98,9 +110,14 @@ def read_document_route(
     "/{document_id}",
     response_model=DocumentRead,
     summary="Modifier un document possédé",
+    responses={
+        401: {"description": "Authentification requise."},
+        403: {"description": "Modification interdite."},
+        404: {"description": "Document introuvable."},
+    },
 )
 async def update_document_route(
-    document_id: int,
+    document_id: DocumentId,
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
@@ -124,9 +141,14 @@ async def update_document_route(
     "/{document_id}",
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Supprimer un document possédé",
+    responses={
+        401: {"description": "Authentification requise."},
+        403: {"description": "Suppression interdite."},
+        404: {"description": "Document introuvable."},
+    },
 )
 def delete_document_route(
-    document_id: int,
+    document_id: DocumentId,
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],
@@ -139,9 +161,14 @@ def delete_document_route(
     "/{document_id}/download",
     response_class=FileResponse,
     summary="Télécharger le fichier d'un document accessible",
+    responses={
+        401: {"description": "Authentification requise."},
+        403: {"description": "Accès interdit."},
+        404: {"description": "Fichier introuvable."},
+    },
 )
 def download_document_route(
-    document_id: int,
+    document_id: DocumentId,
     current: Annotated[CurrentSession, Depends(get_current_session)],
     db: Annotated[Session, Depends(get_db)],
     settings: Annotated[Settings, Depends(get_settings)],

@@ -26,7 +26,15 @@ router = APIRouter(
 )
 
 
-@router.get("/users", response_model=list[UserRead], summary="Lister les utilisateurs")
+@router.get(
+    "/users",
+    response_model=list[UserRead],
+    summary="Lister les utilisateurs",
+    responses={
+        401: {"description": "Authentification requise."},
+        403: {"description": "Rôle ADMIN requis."},
+    },
+)
 def list_users_route(db: Annotated[Session, Depends(get_db)]) -> list[User]:
     """Retourne tous les comptes sans hachage de mot de passe."""
     return list_users(db)
@@ -62,7 +70,15 @@ def update_activation_route(
     return update_user_activation(db, admin, user_id, data.is_active)
 
 
-@router.get("/stats", response_model=AdminStats, summary="Statistiques globales")
+@router.get(
+    "/stats",
+    response_model=AdminStats,
+    summary="Statistiques globales",
+    responses={
+        401: {"description": "Authentification requise."},
+        403: {"description": "Rôle ADMIN requis."},
+    },
+)
 def stats_route(db: Annotated[Session, Depends(get_db)]) -> AdminStats:
     """Retourne les compteurs globaux d'administration."""
     return get_stats(db)

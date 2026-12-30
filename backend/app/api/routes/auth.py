@@ -65,7 +65,12 @@ def logout(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/me", response_model=UserRead, summary="Profil de l'utilisateur connecté")
+@router.get(
+    "/me",
+    response_model=UserRead,
+    summary="Profil de l'utilisateur connecté",
+    responses={401: {"description": "Authentification requise."}},
+)
 def read_profile(
     user: Annotated[User, Depends(get_current_user)],
 ) -> User:

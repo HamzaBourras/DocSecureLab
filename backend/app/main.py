@@ -86,6 +86,7 @@ async def handle_validation_error(
         {
             "loc": [str(part) for part in error.get("loc", ())],
             "msg": str(error.get("msg", "Valeur invalide.")),
+            "type": str(error.get("type", "value_error")),
         }
         for error in exc.errors()
     ]
